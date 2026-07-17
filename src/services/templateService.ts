@@ -1,8 +1,8 @@
 import { apiClient } from '../api/client';
+import type { TemplateListResponse } from '../types/template';
+import type { GenericResponse } from '../types/auth';
 
 export const templateService = {
-  list: async () => {
-    const res = await apiClient.get('/api/v1/templates');
-    return res.data;
-  }
+  getTemplates: (): Promise<GenericResponse<TemplateListResponse>> =>
+    apiClient.post('/api/v1/templates/list').then((r) => r.data),
 };

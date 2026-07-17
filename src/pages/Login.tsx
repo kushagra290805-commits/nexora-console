@@ -21,8 +21,8 @@ export default function Login() {
     try {
       await login({ username, password });
       navigate('/');
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError((err as Error).message);
     } finally {
       setLoading(false);
     }

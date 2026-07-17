@@ -1,40 +1,11 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { projectService } from '../../services/projectService';
-import { sessionService } from '../../services/sessionService';
-import { templateService } from '../../services/templateService';
+import { useQuery } from '@tanstack/react-query';
 import { runtimeService } from '../../services/runtimeService';
 import { authService } from '../../services/authService';
 
-export const useProjects = () => {
-  return useQuery({
-    queryKey: ['projects'],
-    queryFn: () => projectService.list()
-  });
-};
-
-export const useCreateProject = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (data: any) => projectService.create(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
-    }
-  });
-};
-
-export const useTemplates = () => {
-  return useQuery({
-    queryKey: ['templates'],
-    queryFn: () => templateService.list()
-  });
-};
-
-export const useSessions = () => {
-  return useQuery({
-    queryKey: ['sessions'],
-    queryFn: () => sessionService.getSessions()
-  });
-};
+export { useProjects } from './useProjects';
+export { useTemplates } from './useTemplates';
+export { useSessions } from './useSessions';
+export { useDashboard } from './useDashboard';
 
 export const useRuntime = () => {
   return useQuery({

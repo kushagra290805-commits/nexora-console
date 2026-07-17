@@ -35,8 +35,8 @@ export const ChangePasswordDialog: React.FC<Props> = ({ isOpen, onClose, force }
       toast.success('Password changed successfully');
       await checkAuth(); // Refresh state
       onClose();
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to change password');
+    } catch (err: unknown) {
+      toast.error((err as Error).message || 'Failed to change password');
     } finally {
       setLoading(false);
     }
