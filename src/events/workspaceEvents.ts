@@ -128,6 +128,53 @@ export const emitCommitCreated = (payload: { workspaceId: string, commitId: stri
 export const emitBranchChanged = (payload: { workspaceId: string, branchName: string }) => eventBus.emit('BRANCH_CHANGED', payload);
 export const emitRepositoryRefreshed = (payload: { workspaceId: string }) => eventBus.emit('REPOSITORY_REFRESHED', payload);
 
+// --- Phase 10J Workspace Runtime Events ---
+export const emitRuntimeStarted = (payload: { workspaceId: string, port: number }) => eventBus.emit('RUNTIME_STARTED', payload);
+export const emitRuntimeStopped = (payload: { workspaceId: string }) => eventBus.emit('RUNTIME_STOPPED', payload);
+export const emitRuntimeRestarted = (payload: { workspaceId: string }) => eventBus.emit('RUNTIME_RESTARTED', payload);
+export const emitRuntimeFailed = (payload: { workspaceId: string, errors?: string[] }) => eventBus.emit('RUNTIME_FAILED', payload);
+export const emitRuntimeHealthy = (payload: { workspaceId: string }) => eventBus.emit('RUNTIME_HEALTHY', payload);
+export const emitRuntimeUnhealthy = (payload: { workspaceId: string, status: any }) => eventBus.emit('RUNTIME_UNHEALTHY', payload);
+
+// --- Phase 10K AI Events ---
+export const emitAIStarted = (payload: { taskId: string, agentId: string, provider: string }) => eventBus.emit('AI_STARTED', payload);
+export const emitAICompleted = (payload: { taskId: string, usage: any }) => eventBus.emit('AI_COMPLETED', payload);
+export const emitAIStreaming = (payload: { taskId: string, chunk: string }) => eventBus.emit('AI_STREAMING', payload);
+export const emitAIFailed = (payload: { taskId: string, error?: string, errors?: string[] }) => eventBus.emit('AI_FAILED', payload);
+export const emitAIProviderChanged = (payload: { provider: string }) => eventBus.emit('AI_PROVIDER_CHANGED', payload);
+export const emitAIModelChanged = (payload: { modelId: string }) => eventBus.emit('AI_MODEL_CHANGED', payload);
+
+// --- Phase 10L Tool Events ---
+export const emitToolStarted = (payload: { executionId: string, toolId: string, source: string }) => eventBus.emit('TOOL_STARTED', payload);
+export const emitToolCompleted = (payload: { executionId: string, toolId: string, result: any }) => eventBus.emit('TOOL_COMPLETED', payload);
+export const emitToolFailed = (payload: { executionId: string, toolId: string, errors?: string[] }) => eventBus.emit('TOOL_FAILED', payload);
+export const emitToolCancelled = (payload: { executionId: string }) => eventBus.emit('TOOL_CANCELLED', payload);
+export const emitToolRetried = (payload: { executionId: string }) => eventBus.emit('TOOL_RETRIED', payload);
+
+// --- Phase 10M IDE Events ---
+export const emitIDEConnected = (payload: { providerId: string, sessionId: string }) => eventBus.emit('IDE_CONNECTED', payload);
+export const emitIDEDisconnected = (payload: { providerId: string, sessionId: string }) => eventBus.emit('IDE_DISCONNECTED', payload);
+export const emitIDESynchronizationFailed = (payload: { workspaceId: string, errors?: string[] }) => eventBus.emit('IDE_SYNCHRONIZATION_FAILED', payload);
+
+// --- Phase 10N Intelligence Events ---
+export const emitAnalysisStarted = (payload: { sessionId: string, workspaceId: string }) => eventBus.emit('ANALYSIS_STARTED', payload);
+export const emitAnalysisCompleted = (payload: { sessionId: string, workspaceId: string }) => eventBus.emit('ANALYSIS_COMPLETED', payload);
+export const emitAnalysisFailed = (payload: { sessionId: string, errors?: string[] }) => eventBus.emit('ANALYSIS_FAILED', payload);
+export const emitRecommendationGenerated = (payload: { sessionId: string, recommendations: any }) => eventBus.emit('RECOMMENDATION_GENERATED', payload);
+export const emitRecommendationAccepted = (payload: { sessionId: string, selection: string }) => eventBus.emit('RECOMMENDATION_ACCEPTED', payload);
+
+// --- Phase 10O Brand Events ---
+export const emitBrandGenerationStarted = (payload: { sessionId: string, workspaceId: string }) => eventBus.emit('BRAND_GENERATION_STARTED', payload);
+export const emitBrandGenerated = (payload: { sessionId: string, response: any }) => eventBus.emit('BRAND_GENERATED', payload);
+export const emitDesignTokensGenerated = (payload: { sessionId: string, tokens: any }) => eventBus.emit('DESIGN_TOKENS_GENERATED', payload);
+export const emitBrandAccepted = (payload: { sessionId: string }) => eventBus.emit('BRAND_ACCEPTED', payload);
+export const emitBrandGenerationFailed = (payload: { sessionId: string, errors?: string[] }) => eventBus.emit('BRAND_GENERATION_FAILED', payload);
+
+// --- Phase 10P Asset Events ---
+export const emitAssetPlanningStarted = (payload: { sessionId: string, workspaceId: string }) => eventBus.emit('ASSET_PLANNING_STARTED', payload);
+export const emitAssetPlanningCompleted = (payload: { sessionId: string, plannedCount: number }) => eventBus.emit('ASSET_PLANNING_COMPLETED', payload);
+export const emitAssetPlanningFailed = (payload: { sessionId: string, errors?: string[] }) => eventBus.emit('ASSET_PLANNING_FAILED', payload);
+
 export type WorkspaceEvent = 
   | { type: 'WorkspaceOpened'; payload: { id: string } }
   | { type: 'WorkspaceClosed'; payload: { id: string } }
@@ -159,4 +206,52 @@ export type WorkspaceEvent =
   | { type: 'RepositoryStatusChanged'; payload: { workspaceId: string; isDirty: boolean } }
   | { type: 'CommitCreated'; payload: { workspaceId: string; commitId: string } }
   | { type: 'BranchChanged'; payload: { workspaceId: string; branchName: string } }
-  | { type: 'RepositoryRefreshed'; payload: { workspaceId: string } };
+  | { type: 'RepositoryRefreshed'; payload: { workspaceId: string } }
+  
+  // Phase 10J Workspace Runtime Events
+  | { type: 'RuntimeStarted'; payload: { workspaceId: string; port: number } }
+  | { type: 'RuntimeStopped'; payload: { workspaceId: string } }
+  | { type: 'RuntimeRestarted'; payload: { workspaceId: string } }
+  | { type: 'RuntimeFailed'; payload: { workspaceId: string; errors?: string[] } }
+  | { type: 'RuntimeHealthy'; payload: { workspaceId: string } }
+  | { type: 'RuntimeUnhealthy'; payload: { workspaceId: string; status: any } }
+  
+  // Phase 10K AI Events
+  | { type: 'AIStarted'; payload: { taskId: string; agentId: string; provider: string } }
+  | { type: 'AICompleted'; payload: { taskId: string; usage: any } }
+  | { type: 'AIStreaming'; payload: { taskId: string; chunk: string } }
+  | { type: 'AIFailed'; payload: { taskId: string; error?: string; errors?: string[] } }
+  | { type: 'AIProviderChanged'; payload: { provider: string } }
+  | { type: 'AIModelChanged'; payload: { modelId: string } }
+  
+  // Phase 10L Tool Events
+  | { type: 'ToolStarted'; payload: { executionId: string; toolId: string; source: string } }
+  | { type: 'ToolCompleted'; payload: { executionId: string; toolId: string; result: any } }
+  | { type: 'ToolFailed'; payload: { executionId: string; toolId: string; errors?: string[] } }
+  | { type: 'ToolCancelled'; payload: { executionId: string } }
+  | { type: 'ToolRetried'; payload: { executionId: string } }
+  
+  // Phase 10M IDE Events
+  | { type: 'IDEConnected'; payload: { providerId: string; sessionId: string } }
+  | { type: 'IDEDisconnected'; payload: { providerId: string; sessionId: string } }
+  | { type: 'WorkspaceSynchronized'; payload: { workspaceId: string; timestamp: number } }
+  | { type: 'IDESynchronizationFailed'; payload: { workspaceId: string; errors?: string[] } }
+  
+  // Phase 10N Intelligence Events
+  | { type: 'AnalysisStarted'; payload: { sessionId: string; workspaceId: string } }
+  | { type: 'AnalysisCompleted'; payload: { sessionId: string; workspaceId: string } }
+  | { type: 'AnalysisFailed'; payload: { sessionId: string; errors?: string[] } }
+  | { type: 'RecommendationGenerated'; payload: { sessionId: string; recommendations: any } }
+  | { type: 'RecommendationAccepted'; payload: { sessionId: string; selection: string } }
+  
+  // Phase 10O Brand Events
+  | { type: 'BrandGenerationStarted'; payload: { sessionId: string; workspaceId: string } }
+  | { type: 'BrandGenerated'; payload: { sessionId: string; response: any } }
+  | { type: 'DesignTokensGenerated'; payload: { sessionId: string; tokens: any } }
+  | { type: 'BrandAccepted'; payload: { sessionId: string } }
+  | { type: 'BrandGenerationFailed'; payload: { sessionId: string; errors?: string[] } }
+  
+  // Phase 10P Asset Events
+  | { type: 'AssetPlanningStarted'; payload: { sessionId: string; workspaceId: string } }
+  | { type: 'AssetPlanningCompleted'; payload: { sessionId: string; plannedCount: number } }
+  | { type: 'AssetPlanningFailed'; payload: { sessionId: string; errors?: string[] } };
