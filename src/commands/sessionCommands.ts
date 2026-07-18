@@ -32,7 +32,7 @@ export const sessionCommands = {
   
   restoreSession: async (id: string) => {
     const session = await sessionRepository.updateSession(id, { status: 'active' });
-    emitSessionRestored({ session });
+    emitSessionRestored({ sessionId: session.id });
     await queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.SESSIONS] });
     return session;
   },

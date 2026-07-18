@@ -37,6 +37,40 @@ export const emitSessionCreated = (payload: SessionCreatedPayload) => eventBus.e
 export const emitSessionRenamed = (payload: SessionRenamedPayload) => eventBus.emit(WORKSPACE_EVENTS.SESSION_RENAMED, payload);
 export const emitSessionArchived = (payload: SessionArchivedPayload) => eventBus.emit(WORKSPACE_EVENTS.SESSION_ARCHIVED, payload);
 export const emitSessionDeleted = (payload: SessionDeletedPayload) => eventBus.emit(WORKSPACE_EVENTS.SESSION_DELETED, payload);
-export const emitSessionRestored = (payload: SessionRestoredPayload) => eventBus.emit(WORKSPACE_EVENTS.SESSION_RESTORED, payload);
+export const emitSessionRestored = (payload: { sessionId: string }) => {
+  eventBus.emit('SESSION_RESTORED', payload);
+};
 
+// --- Builder Session Events ---
+export const emitArchitectureChanged = (payload: { architecture: any }) => {
+  eventBus.emit('ARCHITECTURE_CHANGED', payload);
+};
+
+export const emitCapabilityResolved = (payload: { capabilities: string[] }) => {
+  eventBus.emit('CAPABILITY_RESOLVED', payload);
+};
+
+export const emitNodeCreated = (payload: { nodeId: string }) => {
+  eventBus.emit('NODE_CREATED', payload);
+};
+
+export const emitNodeDeleted = (payload: { nodeId: string }) => {
+  eventBus.emit('NODE_DELETED', payload);
+};
+
+export const emitNodeUpdated = (payload: { nodeId: string }) => {
+  eventBus.emit('NODE_UPDATED', payload);
+};
+
+export const emitSelectionChanged = (payload: { nodeId: string | null }) => {
+  eventBus.emit('SELECTION_CHANGED', payload);
+};
+
+export const emitDocumentUpdated = (payload: { documentId: string }) => {
+  eventBus.emit('DOCUMENT_UPDATED', payload);
+};
+
+export const emitWorkspaceChanged = (payload: { workspaceId: string }) => {
+  eventBus.emit('WORKSPACE_CHANGED', payload);
+};
 export const emitPreviewLaunched = (payload: PreviewLaunchedPayload) => eventBus.emit(WORKSPACE_EVENTS.PREVIEW_LAUNCHED, payload);
