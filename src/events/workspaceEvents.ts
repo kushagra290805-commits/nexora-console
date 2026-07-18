@@ -120,3 +120,43 @@ export const emitPreviewRefreshing = (payload: { id: string }) => eventBus.emit(
 export const emitPreviewReady = (payload: { url?: string | null }) => eventBus.emit('PREVIEW_READY', payload);
 export const emitPreviewFailed = (payload: { error?: string; errors?: string[] }) => eventBus.emit('PREVIEW_FAILED', payload);
 export const emitPreviewReloaded = (payload: { url?: string | null }) => eventBus.emit('PREVIEW_RELOADED', payload);
+
+// --- Phase 10I Version Control Events ---
+export const emitRepositoryInitialized = (payload: { workspaceId: string }) => eventBus.emit('REPOSITORY_INITIALIZED', payload);
+export const emitRepositoryStatusChanged = (payload: { workspaceId: string, isDirty: boolean }) => eventBus.emit('REPOSITORY_STATUS_CHANGED', payload);
+export const emitCommitCreated = (payload: { workspaceId: string, commitId: string }) => eventBus.emit('COMMIT_CREATED', payload);
+export const emitBranchChanged = (payload: { workspaceId: string, branchName: string }) => eventBus.emit('BRANCH_CHANGED', payload);
+export const emitRepositoryRefreshed = (payload: { workspaceId: string }) => eventBus.emit('REPOSITORY_REFRESHED', payload);
+
+export type WorkspaceEvent = 
+  | { type: 'WorkspaceOpened'; payload: { id: string } }
+  | { type: 'WorkspaceClosed'; payload: { id: string } }
+  | { type: 'WorkspaceError'; payload: { error: string } }
+  | { type: 'DocumentLoaded'; payload: { documentId: string } }
+  | { type: 'DocumentSaved'; payload: { documentId: string } }
+  | { type: 'SyncStarted'; payload: { workspaceId: string } }
+  | { type: 'SyncCompleted'; payload: { workspaceId: string } }
+  | { type: 'SyncFailed'; payload: { error: string } }
+  | { type: 'SessionCreated'; payload: { sessionId: string } }
+  | { type: 'SessionDeleted'; payload: { sessionId: string } }
+  | { type: 'SessionRestored'; payload: { sessionId: string } }
+  | { type: 'DragStarted'; payload: { nodeId: string } }
+  | { type: 'DragEnded'; payload: { nodeId: string; targetId?: string } }
+  | { type: 'ResizeStarted'; payload: { nodeId: string } }
+  | { type: 'ResizeEnded'; payload: { nodeId: string; width: string; height: string } }
+  | { type: 'ClipboardChanged'; payload: { count: number; mode: 'copy' | 'cut' | null } }
+  | { type: 'HistoryChanged'; payload: { canUndo: boolean; canRedo: boolean } }
+  | { type: 'NodeMoved'; payload: { nodeId: string; oldParent: string; newParent: string } }
+  | { type: 'NodeResized'; payload: { nodeId: string } }
+  | { type: 'ComponentSelected'; payload: { componentId: string } }
+  | { type: 'PreviewStarted'; payload: { id: string } }
+  | { type: 'PreviewStopped'; payload: { id: string } }
+  | { type: 'PreviewRefreshing'; payload: { id: string } }
+  | { type: 'PreviewReady'; payload: { url?: string } }
+  | { type: 'PreviewFailed'; payload: { error?: string; errors?: string[] } }
+  | { type: 'PreviewReloaded'; payload: { url?: string } }
+  | { type: 'RepositoryInitialized'; payload: { workspaceId: string } }
+  | { type: 'RepositoryStatusChanged'; payload: { workspaceId: string; isDirty: boolean } }
+  | { type: 'CommitCreated'; payload: { workspaceId: string; commitId: string } }
+  | { type: 'BranchChanged'; payload: { workspaceId: string; branchName: string } }
+  | { type: 'RepositoryRefreshed'; payload: { workspaceId: string } };
