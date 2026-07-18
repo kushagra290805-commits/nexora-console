@@ -73,4 +73,42 @@ export const emitDocumentUpdated = (payload: { documentId: string }) => {
 export const emitWorkspaceChanged = (payload: { workspaceId: string }) => {
   eventBus.emit('WORKSPACE_CHANGED', payload);
 };
+
+// --- Phase 10F Interaction Events ---
+export const emitDragStarted = (payload: { nodeIds: string[] }) => {
+  eventBus.emit('DRAG_STARTED', payload);
+};
+
+export const emitDragEnded = (payload: { nodeIds: string[], dropTargetId: string | null }) => {
+  eventBus.emit('DRAG_ENDED', payload);
+};
+
+export const emitResizeStarted = (payload: { nodeId: string }) => {
+  eventBus.emit('RESIZE_STARTED', payload);
+};
+
+export const emitResizeEnded = (payload: { nodeId: string, newSize: any }) => {
+  eventBus.emit('RESIZE_ENDED', payload);
+};
+
+export const emitClipboardChanged = (payload: { nodes: any[] }) => {
+  eventBus.emit('CLIPBOARD_CHANGED', payload);
+};
+
+export const emitHistoryChanged = () => {
+  eventBus.emit('HISTORY_CHANGED');
+};
+
+export const emitLayoutChanged = (payload: { documentId: string }) => {
+  eventBus.emit('LAYOUT_CHANGED', payload);
+};
+
+export const emitNodeMoved = (payload: { nodeId: string, newParentId: string, index: number }) => {
+  eventBus.emit('NODE_MOVED', payload);
+};
+
+export const emitNodeResized = (payload: { nodeId: string, dimensions: any }) => {
+  eventBus.emit('NODE_RESIZED', payload);
+};
+
 export const emitPreviewLaunched = (payload: PreviewLaunchedPayload) => eventBus.emit(WORKSPACE_EVENTS.PREVIEW_LAUNCHED, payload);
