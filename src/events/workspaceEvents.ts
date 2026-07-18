@@ -175,6 +175,20 @@ export const emitAssetPlanningStarted = (payload: { sessionId: string, workspace
 export const emitAssetPlanningCompleted = (payload: { sessionId: string, plannedCount: number }) => eventBus.emit('ASSET_PLANNING_COMPLETED', payload);
 export const emitAssetPlanningFailed = (payload: { sessionId: string, errors?: string[] }) => eventBus.emit('ASSET_PLANNING_FAILED', payload);
 
+// --- Phase 10Q Media Events ---
+export const emitMediaGenerationStarted = (payload: { sessionId: string, assetId: string }) => eventBus.emit('MEDIA_GENERATION_STARTED', payload);
+export const emitMediaGenerated = (payload: { sessionId: string, response: any }) => eventBus.emit('MEDIA_GENERATED', payload);
+export const emitMediaGenerationFailed = (payload: { sessionId: string, assetId: string, errors?: string[] }) => eventBus.emit('MEDIA_GENERATION_FAILED', payload);
+export const emitMediaRegenerated = (payload: { sessionId: string, response: any }) => eventBus.emit('MEDIA_REGENERATED', payload);
+
+// --- Phase 10R Composition Events ---
+export const emitCompositionStarted = (payload: { sessionId: string, workspaceId: string }) => eventBus.emit('COMPOSITION_STARTED', payload);
+export const emitCompositionCompleted = (payload: { sessionId: string, nodeCount: number }) => eventBus.emit('COMPOSITION_COMPLETED', payload);
+export const emitAssemblyStarted = (payload: { sessionId: string, profile: string }) => eventBus.emit('ASSEMBLY_STARTED', payload);
+export const emitAssemblyCompleted = (payload: { sessionId: string, manifestPath: string }) => eventBus.emit('ASSEMBLY_COMPLETED', payload);
+export const emitAssemblyValidationFailed = (payload: { sessionId: string, errors: string[] }) => eventBus.emit('ASSEMBLY_VALIDATION_FAILED', payload);
+export const emitExportCompleted = (payload: { sessionId: string, target: string }) => eventBus.emit('EXPORT_COMPLETED', payload);
+
 export type WorkspaceEvent = 
   | { type: 'WorkspaceOpened'; payload: { id: string } }
   | { type: 'WorkspaceClosed'; payload: { id: string } }
@@ -254,4 +268,18 @@ export type WorkspaceEvent =
   // Phase 10P Asset Events
   | { type: 'AssetPlanningStarted'; payload: { sessionId: string; workspaceId: string } }
   | { type: 'AssetPlanningCompleted'; payload: { sessionId: string; plannedCount: number } }
-  | { type: 'AssetPlanningFailed'; payload: { sessionId: string; errors?: string[] } };
+  | { type: 'AssetPlanningFailed'; payload: { sessionId: string; errors?: string[] } }
+  
+  // Phase 10Q Media Events
+  | { type: 'MediaGenerationStarted'; payload: { sessionId: string; assetId: string } }
+  | { type: 'MediaGenerated'; payload: { sessionId: string; response: any } }
+  | { type: 'MediaGenerationFailed'; payload: { sessionId: string; assetId: string; errors?: string[] } }
+  | { type: 'MediaRegenerated'; payload: { sessionId: string; response: any } }
+  
+  // Phase 10R Composition Events
+  | { type: 'CompositionStarted'; payload: { sessionId: string; workspaceId: string } }
+  | { type: 'CompositionCompleted'; payload: { sessionId: string; nodeCount: number } }
+  | { type: 'AssemblyStarted'; payload: { sessionId: string; profile: string } }
+  | { type: 'AssemblyCompleted'; payload: { sessionId: string; manifestPath: string } }
+  | { type: 'AssemblyValidationFailed'; payload: { sessionId: string; errors: string[] } }
+  | { type: 'ExportCompleted'; payload: { sessionId: string; target: string } };
