@@ -112,3 +112,11 @@ export const emitNodeResized = (payload: { nodeId: string, dimensions: any }) =>
 };
 
 export const emitPreviewLaunched = (payload: PreviewLaunchedPayload) => eventBus.emit(WORKSPACE_EVENTS.PREVIEW_LAUNCHED, payload);
+
+// --- Phase 10H Preview Events ---
+export const emitPreviewStarted = (payload: { id: string }) => eventBus.emit('PREVIEW_STARTED', payload);
+export const emitPreviewStopped = (payload: { id: string }) => eventBus.emit('PREVIEW_STOPPED', payload);
+export const emitPreviewRefreshing = (payload: { id: string }) => eventBus.emit('PREVIEW_REFRESHING', payload);
+export const emitPreviewReady = (payload: { url?: string | null }) => eventBus.emit('PREVIEW_READY', payload);
+export const emitPreviewFailed = (payload: { error?: string; errors?: string[] }) => eventBus.emit('PREVIEW_FAILED', payload);
+export const emitPreviewReloaded = (payload: { url?: string | null }) => eventBus.emit('PREVIEW_RELOADED', payload);

@@ -1,10 +1,15 @@
 import React from 'react';
-import { Play, Save, Share2 } from 'lucide-react';
+import { Play, Save, Share2, Square, RefreshCw } from 'lucide-react';
 import { useWorkspaceStore } from '../../../stores/workspaceStore';
+import { usePreviewStore } from '../../../stores/previewStore';
 import { hasCapability } from '../../../constants/capabilities';
+import { previewCommands } from '../../../commands/previewCommands';
 
 export const WorkspaceHeader: React.FC = () => {
   const { state } = useWorkspaceStore();
+  const previewStatus = usePreviewStore(s => s.status);
+
+  const isPreviewing = previewStatus === 'Running' || previewStatus === 'Starting' || previewStatus === 'Refreshing';
 
   return (
     <header className="h-12 border-b border-border-default bg-secondary flex items-center justify-between px-4">
@@ -31,15 +36,24 @@ export const WorkspaceHeader: React.FC = () => {
             Share
           </button>
         )}
-        {hasCapability('preview') && (
-          <button className="flex items-center gap-2 px-3 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm transition-colors" onClick={() => {
-            import('../../../commands/builderCommands').then(({ builderCommands }) => {
-              builderCommands.generateProject();
-              alert('Project Generated! Check console for output.');
-            });
-          }}>
+        
+        {hasCapability('preview') && isPreviewing && (
+          <>
+            <button className="flex items-center gap-2 px-3 py-1.5 bg-yellow-600 text-white rounded hover:bg-yellow-700 text-sm transition-colors" onClick={() => previewCommands.refreshPreview()}>
+              <RefreshCw size={16} className={previewStatus === 'Refreshing' ? 'animate-spin' : ''} />
+              Refresh
+            </button>
+            <button className="flex items-center gap-2 px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 text-sm transition-colors" onClick={() => previewCommands.stopPreview()}>
+              <Square size={16} />
+              Stop
+            </button>
+          </>
+        )}
+
+        {hasCapability('preview') && !isPreviewing && (
+          <button className="flex items-center gap-2 px-3 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm transition-colors" onClick={() => previewCommands.startPreview()}>
             <Play size={16} />
-            Generate
+            Preview
           </button>
         )}
       </div>
