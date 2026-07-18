@@ -1,17 +1,10 @@
 import React from 'react';
-import { Play, Loader2, Save } from 'lucide-react';
+import { Play, Save, Share2 } from 'lucide-react';
 import { useWorkspaceStore } from '../../../stores/workspaceStore';
-import { workspaceCommands } from '../../../commands/workspaceCommands';
 import { hasCapability } from '../../../constants/capabilities';
 
 export const WorkspaceHeader: React.FC = () => {
-  const { state, activeWorkspaceId } = useWorkspaceStore();
-
-  const handleLaunchPreview = () => {
-    if (activeWorkspaceId) workspaceCommands.launchPreview();
-  };
-
-  const isBuilding = state?.runtime?.preview?.status === 'building';
+  const { state } = useWorkspaceStore();
 
   return (
     <header className="h-12 border-b border-border-default bg-secondary flex items-center justify-between px-4">
@@ -33,13 +26,20 @@ export const WorkspaceHeader: React.FC = () => {
         </div>
         
         {hasCapability('preview') && (
-          <button
-            onClick={handleLaunchPreview}
-            disabled={isBuilding}
-            className="flex items-center gap-2 px-3 py-1.5 bg-brand-primary text-white rounded hover:bg-brand-secondary disabled:opacity-50 text-sm transition-colors"
-          >
-            {isBuilding ? <Loader2 size={16} className="animate-spin" /> : <Play size={16} />}
-            Preview
+          <button className="flex items-center gap-2 px-3 py-1.5 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 text-sm transition-colors">
+            <Share2 size={16} />
+            Share
+          </button>
+        )}
+        {hasCapability('preview') && (
+          <button className="flex items-center gap-2 px-3 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm transition-colors" onClick={() => {
+            import('../../../commands/builderCommands').then(({ builderCommands }) => {
+              builderCommands.generateProject();
+              alert('Project Generated! Check console for output.');
+            });
+          }}>
+            <Play size={16} />
+            Generate
           </button>
         )}
       </div>

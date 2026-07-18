@@ -233,5 +233,27 @@ export const builderCommands = {
   
   redo: () => {
     useBuilderStore.getState().popRedo();
+  },
+
+  generateProject: () => {
+    const state = useBuilderStore.getState();
+    if (!state.activeArchitecture || !state.activeDocument || !state.activeManifest) {
+      console.error('Cannot generate project: Missing architecture, document, or manifest in state.');
+      return null;
+    }
+    
+    // Static import at the file level is better, but since it's an action, we can use import()
+    import('../generator/generationPipeline').then(({ generationPipeline }) => {
+      const context = {
+        architecture: state.activeArchitecture!,
+        document: state.activeDocument!,
+        manifest: state.activeManifest!,
+        resolvedCapabilities: []
+      };
+
+      const result = generationPipeline.execute(context);
+      console.log('[BuilderCommands] Generation Result:', result);
+      return result;
+    });
   }
 };
