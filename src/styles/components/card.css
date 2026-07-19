@@ -1,32 +1,18 @@
-.card {
+.nx-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  border: 1px solid var(--border-primary);
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
   box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
-.card-header {
-  display: flex;
-  flex-direction: column;
-  padding: var(--spacing-6);
-  gap: var(--spacing-2);
+
+.nx-card--elevated {
+  background-color: var(--surface-elevated);
+  box-shadow: var(--shadow-md);
+  border: 1px solid transparent;
 }
-.card-title {
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-semibold);
-  line-height: 1;
-}
-.card-description {
-  font-size: var(--font-size-sm);
-  color: var(--text-secondary);
-}
-.card-content {
-  padding: var(--spacing-6);
-  padding-top: 0;
-}
-.card-footer {
-  display: flex;
-  align-items: center;
-  padding: var(--spacing-6);
-  padding-top: 0;
+
+.nx-card:hover {
+  /* optional subtle hover */
 }

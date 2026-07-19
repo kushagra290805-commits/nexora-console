@@ -10,11 +10,11 @@ export interface PaginationProps {
 
 export const Pagination: React.FC<PaginationProps> = ({ currentPage, totalPages, onPageChange }) => {
   return (
-    <div className="pagination">
-      <div className="pagination-info">
+    <div >
+      <div >
         Page {currentPage} of {totalPages}
       </div>
-      <div className="pagination-controls">
+      <div >
         <Button 
           variant="secondary" 
           disabled={currentPage <= 1} 

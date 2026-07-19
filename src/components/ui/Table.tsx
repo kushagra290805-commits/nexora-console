@@ -3,7 +3,7 @@ import '../../styles/components/table.css';
 
 export const Table = React.forwardRef<HTMLTableElement, React.TableHTMLAttributes<HTMLTableElement>>(
   ({ className = '', ...props }, ref) => (
-    <div className="table-container">
+    <div >
       <table ref={ref} className={"table " + className} {...props} />
     </div>
   )

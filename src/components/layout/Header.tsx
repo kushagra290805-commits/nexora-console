@@ -1,9 +1,16 @@
 import React from 'react';
+import type { ReactNode } from 'react';
 
-export const Header: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+interface HeaderProps {
+  children: ReactNode;
+}
+
+export const Header: React.FC<HeaderProps> = ({ children }) => {
   return (
-    <header className="h-16 border-b border-primary flex items-center justify-between px-6 bg-primary flex-shrink-0">
-      {children}
+    <header className="nx-header">
+      <div className="nx-header__content">
+        {children}
+      </div>
     </header>
   );
 };

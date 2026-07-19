@@ -1,9 +1,19 @@
 import React from 'react';
+import type { ReactNode } from 'react';
+import { useUiStore } from '../../stores/uiStore';
 
-export const Sidebar: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+interface SidebarProps {
+  children: ReactNode;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
+  const { sidebarOpen } = useUiStore();
+  
   return (
-    <aside className="w-64 bg-secondary border-r border-primary flex-shrink-0 flex flex-col">
-      {children}
+    <aside className={`nx-sidebar ${sidebarOpen ? 'nx-sidebar--open' : 'nx-sidebar--collapsed'}`}>
+      <div className="nx-sidebar__content">
+        {children}
+      </div>
     </aside>
   );
 };

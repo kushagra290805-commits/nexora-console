@@ -1,16 +1,20 @@
+import { apiClient } from '../api/client';
 import type { DashboardData } from '../types/dashboard';
-import { mockDashboardProvider } from '../mocks/dashboard';
-// import { dashboardService } from '../services/dashboardService'; // For future use
-
-const USE_MOCKS = true;
 
 export const dashboardRepository = {
   getDashboardData: async (): Promise<DashboardData> => {
-    if (USE_MOCKS) {
-      return mockDashboardProvider.getDashboardData();
-    }
-    // const res = await dashboardService.getDashboardData();
-    // return res.data;
-    throw new Error('Not implemented');
+    const res = await apiClient.get('/dashboard');
+    const { stats, recentActivity } = res.data;
+    return {
+      stats: {
+        activeProjects: stats.activeProjects,
+        totalTemplates: stats.totalTemplates,
+        activeSessions: stats.activeSessions,
+        cpuUsage: stats.cpuUsage || 0,
+      },
+      recentProjects: [],
+      recentSessions: [],
+      recentActivity: recentActivity || [],
+    };
   },
 };

@@ -1,0 +1,51 @@
+/* Provider Config Dialog Styles */
+.nx-provider-dialog {
+  max-width: 500px;
+  width: 100%;
+}
+
+.nx-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.nx-checkbox-group {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding-top: var(--space-6);
+}
+
+.nx-slider {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.nx-alert {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  margin-top: var(--space-4);
+}
+
+.nx-alert--success {
+  background-color: rgba(16, 185, 129, 0.1);
+  color: var(--success);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.nx-alert--error {
+  background-color: rgba(239, 68, 68, 0.1);
+  color: var(--danger);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.nx-mr-2 {
+  margin-right: var(--space-2);
+}

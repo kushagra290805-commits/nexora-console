@@ -1,0 +1,86 @@
+.nx-cmd-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.4);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 10vh;
+  z-index: 100;
+  animation: fadeIn 0.15s ease;
+}
+
+.nx-cmd-dialog {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  width: 100%;
+  max-width: 600px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.nx-cmd-header {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.nx-cmd-icon {
+  color: var(--text-tertiary);
+  margin-right: var(--space-2);
+}
+
+.nx-cmd-input {
+  flex: 1;
+  height: 56px;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: var(--text-base);
+  color: var(--text-primary);
+}
+
+.nx-cmd-body {
+  max-height: 400px;
+  overflow-y: auto;
+  padding: var(--space-2);
+}
+
+.nx-cmd-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.nx-cmd-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+  text-align: left;
+  transition: background-color 0.1s;
+}
+
+.nx-cmd-item:hover, .nx-cmd-item:focus {
+  background-color: var(--surface-hover);
+  outline: none;
+}
+
+.nx-cmd-category {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+}
+
+.nx-cmd-empty {
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}

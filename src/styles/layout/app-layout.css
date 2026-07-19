@@ -1,0 +1,99 @@
+.nx-app-layout {
+  display: flex;
+  height: 100vh;
+  width: 100%;
+  background-color: var(--bg-tertiary);
+  color: var(--text-primary);
+  overflow: hidden;
+}
+
+.nx-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.nx-content-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-6) var(--space-8);
+  position: relative;
+}
+
+.nx-header-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.nx-header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.nx-menu-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  border-radius: var(--radius-md);
+  padding: var(--space-2);
+  transition: background-color 0.2s ease;
+}
+
+.nx-menu-btn:hover {
+  background-color: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.nx-brand-logo {
+  width: 32px;
+  height: 32px;
+  background-color: var(--accent);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  font-weight: 800;
+}
+
+.nx-search-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 6px 12px;
+  background-color: var(--surface-hover);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  transition: all 0.2s ease;
+  width: 240px;
+}
+
+.nx-search-btn:hover {
+  background-color: var(--surface);
+  border-color: var(--border-focus);
+  color: var(--text-primary);
+}
+
+.nx-search-btn kbd {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  background-color: var(--surface-elevated);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+.nx-loading-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+}

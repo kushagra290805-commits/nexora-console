@@ -2,7 +2,7 @@ import { EmptyState } from '../../components/feedback/Loading';
 import { Button } from '../../components/ui/Button';
 
 export const UnauthorizedPage = () => (
-  <div className="flex h-full items-center justify-center">
+  <div >
     <EmptyState 
       title="Unauthorized" 
       description="You do not have the required permissions to view this page." 

@@ -28,9 +28,9 @@ export const SplitPanel: React.FC<{ left: React.ReactNode; right: React.ReactNod
   }, [isDragging]);
 
   return (
-    <div className="split-panel" ref={containerRef}>
+    <div  ref={containerRef}>
       <div style={{ width: leftWidth, overflow: 'auto' }}>{left}</div>
-      <div className="split-panel-resizer" onMouseDown={() => setIsDragging(true)} />
+      <div  onMouseDown={() => setIsDragging(true)} />
       <div style={{ flex: 1, overflow: 'auto' }}>{right}</div>
     </div>
   );

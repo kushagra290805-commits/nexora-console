@@ -29,11 +29,11 @@ export default function Login() {
   };
 
   return (
-    <div className="flex items-center justify-center h-screen w-full bg-tertiary">
-      <Card className="w-96 p-6 flex flex-col gap-4 shadow-xl">
-        <h1 className="text-2xl font-bold text-text-primary text-center">Nexora Studio</h1>
-        {error && <div className="text-red-500 text-sm text-center">{error}</div>}
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <div >
+      <Card >
+        <h1 >Nexora Studio</h1>
+        {error && <div >{error}</div>}
+        <form onSubmit={handleSubmit} >
           <Input 
             label="Username" 
             value={username} 
@@ -47,7 +47,7 @@ export default function Login() {
             onChange={e => setPassword(e.target.value)} 
             required 
           />
-          <Button type="submit" variant="primary" className="w-full" disabled={loading}>
+          <Button type="submit" variant="primary"  disabled={loading}>
             {loading ? 'Logging in...' : 'Login'}
           </Button>
         </form>

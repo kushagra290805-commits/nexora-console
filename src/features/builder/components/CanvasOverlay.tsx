@@ -102,11 +102,11 @@ export const CanvasOverlay: React.FC = () => {
   };
 
   return (
-    <div className="absolute inset-0 pointer-events-none z-50">
+    <div >
       {/* Hover Overlay */}
       {hoveredBounds && (
         <div 
-          className="absolute border border-blue-300 bg-blue-100 bg-opacity-20"
+          
           style={{
             left: hoveredBounds.left, top: hoveredBounds.top,
             width: hoveredBounds.width, height: hoveredBounds.height
@@ -117,22 +117,22 @@ export const CanvasOverlay: React.FC = () => {
       {/* Selection Overlay */}
       {selectedBounds && (
         <div 
-          className="absolute border-2 border-blue-500"
+          
           style={{
             left: selectedBounds.left, top: selectedBounds.top,
             width: selectedBounds.width, height: selectedBounds.height
           }}
         >
           {/* Resize Handles */}
-          <div className="absolute -right-1.5 top-1/2 -mt-1.5 w-3 h-3 bg-white border border-blue-500 cursor-e-resize pointer-events-auto" onMouseDown={(e) => handleResize(e, 'e')} />
-          <div className="absolute -bottom-1.5 left-1/2 -ml-1.5 w-3 h-3 bg-white border border-blue-500 cursor-s-resize pointer-events-auto" onMouseDown={(e) => handleResize(e, 's')} />
-          <div className="absolute -bottom-1.5 -right-1.5 w-3 h-3 bg-white border border-blue-500 cursor-se-resize pointer-events-auto" onMouseDown={(e) => handleResize(e, 'se')} />
+          <div  onMouseDown={(e) => handleResize(e, 'e')} />
+          <div  onMouseDown={(e) => handleResize(e, 's')} />
+          <div  onMouseDown={(e) => handleResize(e, 'se')} />
         </div>
       )}
 
       {/* Drop Indicator */}
       {dragState?.dropTargetId && (
-        <div className="absolute border-2 border-green-500 bg-green-200 bg-opacity-20"
+        <div 
              style={{
                left: document.getElementById(`node-${dragState.dropTargetId}`)?.getBoundingClientRect().left! - document.getElementById('builder-canvas-root')!.getBoundingClientRect().left,
                top: document.getElementById(`node-${dragState.dropTargetId}`)?.getBoundingClientRect().top! - document.getElementById('builder-canvas-root')!.getBoundingClientRect().top,

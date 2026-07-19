@@ -1,88 +1,150 @@
 import React from 'react';
-import { Play, Archive, Trash2, Edit2, RotateCcw } from 'lucide-react';
+import { Play, Square, ExternalLink, TerminalSquare, Cpu, Clock, Activity, Trash2, XCircle } from 'lucide-react';
 import type { Session } from '../../../types/session';
-import { StatusBadge } from '../../../components/feedback/StatusBadge';
-import { workspaceCommands } from '../../../commands/workspaceCommands';
-import { useNavigate } from 'react-router-dom';
-import { ROUTES } from '../../../constants/routes';
+import { StatusChip } from '../../../components/ui/StatusChip';
+import { Badge } from '../../../components/ui/Badge';
+import { Button } from '../../../components/ui/Button';
 
 interface SessionCardProps {
   session: Session;
-  onRename?: (id: string) => void;
-  onArchive?: (id: string) => void;
-  onDelete?: (id: string) => void;
-  onRestore?: (id: string) => void;
+  onResume: () => void;
+  onPause: () => void;
+  onTerminate: () => void;
+  onDelete: () => void;
+  // Legacy compat
+  onUpdate?: (updates: Partial<Session>) => void;
 }
 
-export const SessionCard: React.FC<SessionCardProps> = ({ session, onRename, onArchive, onDelete, onRestore }) => {
-  const navigate = useNavigate();
+const HealthDot: React.FC<{ health?: string }> = ({ health }) => {
+  const colorMap: Record<string, string> = {
+    healthy: 'bg-success',
+    degraded: 'bg-warning',
+    error: 'bg-danger',
+    unknown: 'bg-secondary',
+  };
+  return (
+    <span
+      className={`nx-pulse-dot ${colorMap[health || 'unknown'] || 'bg-secondary'}`}
+      title={`Runtime: ${health || 'unknown'}`}
+    />
+  );
+};
 
-  const handleOpenWorkspace = () => {
-    workspaceCommands.openWorkspace(session.id, session.projectId);
-    navigate(ROUTES.PRIVATE.WORKSPACE);
+export const SessionCard: React.FC<SessionCardProps> = ({
+  session,
+  onResume,
+  onPause,
+  onTerminate,
+  onDelete,
+}) => {
+  const isActive = session.status === 'active';
+  const isTerminated = session.status === 'terminated' || session.status === 'archived';
+
+  const timeAgo = (dateStr: string) => {
+    if (!dateStr) return 'N/A';
+    const diff = Date.now() - new Date(dateStr).getTime();
+    if (diff < 60000) return 'Just now';
+    if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+    if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
+    return `${Math.floor(diff / 86400000)}d ago`;
   };
 
   return (
-    <div className="bg-secondary border border-border-default rounded-lg p-5 hover:border-brand-primary transition-colors flex flex-col gap-4">
-      <div className="flex items-start justify-between">
-        <div>
-          <h3 className="text-text-primary font-medium text-lg">{session.name}</h3>
-          <p className="text-text-secondary text-sm mt-1">Project ID: {session.projectId}</p>
+    <div className="nx-session-card">
+      <div className="nx-session-header">
+        <div className="nx-session-title-area">
+          <h3 className="nx-session-title">
+            {session.name}
+            {isActive && (
+              <span className="nx-text-success" title="Session is active">
+                <Cpu size={16} className="animate-pulse" />
+              </span>
+            )}
+          </h3>
+          <div className="nx-session-subtitle">
+            <span>Project: {session.projectId || 'N/A'}</span>
+            {session.lifecyclePhase && (
+              <span style={{ marginLeft: '8px', opacity: 0.7 }}>• {session.lifecyclePhase}</span>
+            )}
+          </div>
         </div>
-        <StatusBadge status={session.status} />
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <HealthDot health={session.runtimeHealth} />
+            <StatusChip status={session.status} />
+          </div>
+          <Badge variant="outline">{session.environment || session.lifecyclePhase || 'local'}</Badge>
+        </div>
       </div>
 
-      <div className="text-sm text-text-secondary grid grid-cols-2 gap-2">
-        <div>Created: {new Date(session.createdAt).toLocaleDateString()}</div>
-        <div>Env: {session.environment}</div>
-        <div className="col-span-2">Last Opened: {session.lastOpened ? new Date(session.lastOpened).toLocaleString() : 'Never'}</div>
+      <div className="nx-session-body">
+        <div className="nx-session-metrics">
+          <div className="nx-session-metric">
+            <span className="nx-session-metric-label">Created</span>
+            <span className="nx-session-metric-value">
+              {session.createdAt ? new Date(session.createdAt).toLocaleDateString() : 'N/A'}
+            </span>
+          </div>
+          <div className="nx-session-metric">
+            <span className="nx-session-metric-label">Last Activity</span>
+            <span className="nx-session-metric-value">
+              <Clock size={13} className="nx-text-tertiary" style={{ marginRight: '4px' }} />
+              {timeAgo(session.lastActivity || session.updatedAt)}
+            </span>
+          </div>
+          <div className="nx-session-metric">
+            <span className="nx-session-metric-label">Runtime</span>
+            <span className="nx-session-metric-value">
+              <Activity size={13} className={isActive ? 'nx-text-success' : 'nx-text-tertiary'} style={{ marginRight: '4px' }} />
+              {session.runtimeState || (isActive ? 'running' : 'stopped')}
+            </span>
+          </div>
+        </div>
+
+        {session.sessionUuid && (
+          <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', marginTop: '6px', fontFamily: 'monospace' }}>
+            {session.sessionUuid.substring(0, 16)}...
+          </div>
+        )}
       </div>
 
-      <div className="flex items-center gap-2 mt-2 pt-4 border-t border-border-default">
-        {session.status !== 'archived' && (
-          <button
-            onClick={handleOpenWorkspace}
-            className="flex-1 bg-brand-primary text-white py-2 rounded hover:bg-brand-secondary transition-colors flex items-center justify-center gap-2 text-sm font-medium"
-          >
-            <Play size={16} /> Open Workspace
-          </button>
-        )}
-        {session.status === 'archived' && onRestore && (
-          <button
-            onClick={() => onRestore(session.id)}
-            className="flex-1 bg-tertiary text-text-primary py-2 rounded hover:bg-border-default transition-colors flex items-center justify-center gap-2 text-sm font-medium"
-          >
-            <RotateCcw size={16} /> Restore
-          </button>
-        )}
-        
-        {onRename && (
-          <button 
-            onClick={() => onRename(session.id)}
-            className="p-2 text-text-secondary hover:text-brand-primary hover:bg-brand-primary/10 rounded transition-colors"
-            title="Rename"
-          >
-            <Edit2 size={16} />
-          </button>
-        )}
-        {session.status !== 'archived' && onArchive && (
-          <button 
-            onClick={() => onArchive(session.id)}
-            className="p-2 text-text-secondary hover:text-yellow-500 hover:bg-yellow-500/10 rounded transition-colors"
-            title="Archive"
-          >
-            <Archive size={16} />
-          </button>
-        )}
-        {onDelete && (
-          <button 
-            onClick={() => onDelete(session.id)}
-            className="p-2 text-text-secondary hover:text-red-500 hover:bg-red-500/10 rounded transition-colors"
-            title="Delete"
-          >
-            <Trash2 size={16} />
-          </button>
-        )}
+      <div className="nx-session-footer">
+        <div className="nx-session-actions">
+          {/* Resume / Pause */}
+          {!isTerminated && (
+            isActive ? (
+              <Button variant="secondary" size="sm" onClick={onPause} title="Pause session">
+                <Square size={14} className="nx-text-warning" /> Pause
+              </Button>
+            ) : (
+              <Button variant="secondary" size="sm" onClick={onResume} title="Resume session">
+                <Play size={14} className="nx-text-success" /> Resume
+              </Button>
+            )
+          )}
+
+          {/* Logs */}
+          <Button variant="secondary" size="sm" title="View Logs" disabled>
+            <TerminalSquare size={14} />
+          </Button>
+
+          {/* Open Workspace */}
+          <Button variant="primary" size="sm" disabled title="Open workspace in IDE">
+            Workspace <ExternalLink size={14} style={{ marginLeft: '4px' }} />
+          </Button>
+
+          {/* Terminate */}
+          {!isTerminated && (
+            <Button variant="secondary" size="sm" onClick={onTerminate} title="Terminate session" className="nx-text-danger">
+              <XCircle size={14} />
+            </Button>
+          )}
+
+          {/* Delete */}
+          <Button variant="secondary" size="sm" onClick={onDelete} title="Delete session" className="nx-text-danger">
+            <Trash2 size={14} />
+          </Button>
+        </div>
       </div>
     </div>
   );

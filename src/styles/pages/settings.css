@@ -1,0 +1,123 @@
+.nx-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.nx-settings-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-6);
+}
+
+@media (min-width: 768px) {
+  .nx-settings-layout {
+    grid-template-columns: 240px 1fr;
+  }
+}
+
+.nx-settings-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.nx-settings-nav-item {
+  width: 100%;
+  text-align: left;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--text-secondary);
+  transition: all 0.2s ease;
+}
+
+.nx-settings-nav-item:hover {
+  background-color: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.nx-settings-nav-item--active {
+  background-color: rgba(59, 130, 246, 0.1);
+  color: var(--accent);
+}
+
+.nx-settings-nav-item--active:hover {
+  background-color: rgba(59, 130, 246, 0.15);
+  color: var(--accent);
+}
+
+.nx-settings-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.nx-settings-section {
+  padding: var(--space-6);
+}
+
+.nx-settings-section-title {
+  font-size: var(--text-lg);
+  font-weight: var(--font-semibold);
+  margin-bottom: var(--space-4);
+  color: var(--text-primary);
+}
+
+.nx-settings-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.nx-settings-label {
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--text-primary);
+}
+
+.nx-settings-select {
+  max-width: 300px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.nx-settings-select:focus {
+  border-color: var(--border-focus);
+}
+
+.nx-settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.nx-settings-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface);
+}
+
+.nx-settings-item-title {
+  font-weight: var(--font-medium);
+  color: var(--text-primary);
+}
+
+.nx-settings-item-desc {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  margin-top: var(--space-1);
+}

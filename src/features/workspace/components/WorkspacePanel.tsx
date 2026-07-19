@@ -18,8 +18,8 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
   children,
 }) => {
   return (
-    <div className={`flex flex-col border-r border-border-default bg-primary overflow-hidden ${isExpanded ? 'w-64' : 'w-0 border-r-0'}`}>
-      <div className="w-64 flex flex-col h-full">
+    <div >
+      <div >
         <PanelHeader 
           title={definition.title}
           icon={definition.icon}
@@ -27,7 +27,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
           onToggleExpand={onToggleExpand}
           onClose={onClose}
         />
-        <div className="flex-1 overflow-y-auto">
+        <div >
           {children}
         </div>
       </div>

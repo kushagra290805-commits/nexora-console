@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+pydantic
+pyjwt
+python-dotenv
+websockets
+cryptography
+requests
+python-multipart

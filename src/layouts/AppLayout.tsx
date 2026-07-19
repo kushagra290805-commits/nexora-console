@@ -1,27 +1,40 @@
-import { Outlet, NavLink } from 'react-router-dom';
+import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { Sidebar } from '../components/layout/Sidebar';
 import { Header } from '../components/layout/Header';
 import { Breadcrumb } from '../components/navigation/Breadcrumb';
 import { useTheme } from '../providers/ThemeProvider';
 import { Button } from '../components/ui/Button';
-import { Moon, Sun, User as UserIcon, LayoutDashboard, Briefcase, LayoutTemplate, Activity, Code2, Settings as SettingsIcon } from 'lucide-react';
+import { Moon, Sun, User as UserIcon, LayoutDashboard, Briefcase, LayoutTemplate, Activity, Code2, Settings as SettingsIcon, Search, Menu, Cpu } from 'lucide-react';
 import { Suspense, useState, useEffect } from 'react';
 import { LoadingSpinner } from '../components/feedback/Loading';
 import { useAuthStore } from '../stores/authStore';
 import { ChangePasswordDialog } from '../components/ui/ChangePasswordDialog';
 import { Dropdown, DropdownItem } from '../components/ui/Dropdown';
+import { CommandPalette } from '../components/ui/CommandPalette';
+import { useUiStore } from '../stores/uiStore';
 import { ROUTES } from '../constants/routes';
 
 export const AppLayout = () => {
   const { theme, setTheme } = useTheme();
   const { user, mustChangePassword, logout } = useAuthStore();
+  const { commandPaletteOpen, setCommandPaletteOpen, toggleSidebar } = useUiStore();
   const [isPwdOpen, setIsPwdOpen] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
-    if (mustChangePassword) {
-      setIsPwdOpen(true);
-    }
+    if (mustChangePassword) setIsPwdOpen(true);
   }, [mustChangePassword]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        setCommandPaletteOpen(true);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [setCommandPaletteOpen]);
 
   const toggleTheme = () => {
     setTheme(theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'light' : 'dark');
@@ -33,58 +46,74 @@ export const AppLayout = () => {
     { label: 'Templates', to: ROUTES.PRIVATE.TEMPLATES, icon: LayoutTemplate },
     { label: 'Sessions', to: ROUTES.PRIVATE.SESSIONS, icon: Activity },
     { label: 'Workspace', to: ROUTES.PRIVATE.WORKSPACE, icon: Code2 },
+    { label: 'AI Operations', to: '/ai-operations', icon: Cpu },
     { label: 'Settings', to: ROUTES.PRIVATE.SETTINGS, icon: SettingsIcon },
   ];
 
+  const handleCommandAction = (action: string) => {
+    switch(action) {
+      case 'goto_dashboard': navigate(ROUTES.PRIVATE.DASHBOARD); break;
+      case 'goto_projects': navigate(ROUTES.PRIVATE.PROJECTS); break;
+      case 'goto_settings': navigate(ROUTES.PRIVATE.SETTINGS); break;
+    }
+  };
+
   return (
-    <div className="flex h-screen w-full">
+    <div className="nx-app-layout">
       <Sidebar>
-        <div className="p-4 font-bold text-lg border-b border-border-default text-text-primary">Nexora Console</div>
-        <nav className="p-4 flex flex-col gap-2 flex-1 overflow-y-auto">
+        <div className="nx-sidebar-brand">
+          <div className="nx-brand-logo">N</div>
+          <span>Nexora</span>
+        </div>
+        <nav className="nx-sidebar-nav">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
-              className={({ isActive }) => 
-                `flex items-center gap-3 p-3 rounded-lg font-medium transition-colors ${
-                  isActive 
-                    ? 'bg-primary/10 text-primary border border-primary/20' 
-                    : 'text-text-secondary hover:bg-tertiary hover:text-text-primary'
-                }`
-              }
+              className={({ isActive }) => `nx-sidebar-link ${isActive ? 'nx-sidebar-link--active' : ''}`}
             >
               <item.icon size={18} />
-              {item.label}
+              <span className="nx-sidebar-link-text">{item.label}</span>
             </NavLink>
           ))}
         </nav>
       </Sidebar>
-      <main className="flex-1 flex flex-col overflow-hidden">
+      <main className="nx-main">
         <Header>
-          <Breadcrumb items={[{ label: 'Dashboard' }]} />
-          <div className="flex items-center gap-4">
-            <Button variant="secondary" onClick={toggleTheme} aria-label="Toggle Theme">
+          <div className="nx-header-left">
+            <button className="nx-menu-btn" onClick={toggleSidebar} aria-label="Toggle Sidebar">
+              <Menu size={20} />
+            </button>
+            <Breadcrumb items={[{ label: 'Workspace' }]} />
+          </div>
+          <div className="nx-header-right">
+            <button 
+              className="nx-search-btn"
+              onClick={() => setCommandPaletteOpen(true)}
+            >
+              <Search size={16} />
+              <span>Search...</span>
+              <kbd>Ctrl+K</kbd>
+            </button>
+            <Button variant="ghost" onClick={toggleTheme} aria-label="Toggle Theme">
               {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </Button>
-            <Dropdown trigger={<Button variant="secondary"><UserIcon size={18} className="mr-2"/>{user?.display_name}</Button>}>
+            <Dropdown trigger={<Button variant="secondary"><UserIcon size={16} />{user?.display_name}</Button>}>
               <DropdownItem onClick={() => void 0}>Profile</DropdownItem>
               <DropdownItem onClick={() => setIsPwdOpen(true)}>Change Password</DropdownItem>
-              <DropdownItem onClick={() => logout()} className="text-red-500">Logout</DropdownItem>
+              <DropdownItem onClick={() => logout()}>Logout</DropdownItem>
             </Dropdown>
           </div>
         </Header>
-        <div className="flex-1 overflow-y-auto p-6 bg-tertiary text-text-primary">
-          <Suspense fallback={<div className="flex h-full items-center justify-center"><LoadingSpinner /></div>}>
+        <div className="nx-content-area">
+          <Suspense fallback={<div className="nx-loading-wrapper"><LoadingSpinner /></div>}>
             <Outlet />
           </Suspense>
         </div>
       </main>
       
-      <ChangePasswordDialog 
-        isOpen={isPwdOpen} 
-        onClose={() => setIsPwdOpen(false)} 
-        force={mustChangePassword} 
-      />
+      <ChangePasswordDialog isOpen={isPwdOpen} onClose={() => setIsPwdOpen(false)} force={mustChangePassword} />
+      <CommandPalette isOpen={commandPaletteOpen} onClose={() => setCommandPaletteOpen(false)} onAction={handleCommandAction} />
     </div>
   );
 };

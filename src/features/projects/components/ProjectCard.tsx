@@ -1,7 +1,7 @@
 import React from 'react';
 import { Play, Settings2 } from 'lucide-react';
 import type { Project } from '../../../types/project';
-import { StatusBadge } from '../../../components/feedback/StatusBadge';
+import { StatusChip } from '../../../components/ui/StatusChip';
 import { sessionCommands } from '../../../commands/sessionCommands';
 import { workspaceCommands } from '../../../commands/workspaceCommands';
 import { useNavigate } from 'react-router-dom';
@@ -22,29 +22,29 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project }) => {
   };
 
   return (
-    <div className="bg-secondary border border-border-default rounded-lg p-5 hover:border-brand-primary transition-colors flex flex-col gap-4">
-      <div className="flex items-start justify-between">
+    <div >
+      <div >
         <div>
-          <h3 className="text-text-primary font-medium text-lg">{project.name}</h3>
-          <p className="text-text-secondary text-sm mt-1 line-clamp-2">{project.description}</p>
+          <h3 >{project.name}</h3>
+          <p >{project.description}</p>
         </div>
-        <StatusBadge status={project.status} />
+        <StatusChip status={project.status} />
       </div>
 
-      <div className="text-sm text-text-secondary grid grid-cols-2 gap-2 mt-2">
+      <div >
         <div>Updated: {new Date(project.updatedAt).toLocaleDateString()}</div>
-        <div className="text-right">ID: {project.id}</div>
+        <div >ID: {project.id}</div>
       </div>
 
-      <div className="flex items-center gap-2 mt-4 pt-4 border-t border-border-default">
+      <div >
         <button
           onClick={handleOpenWorkspace}
-          className="flex-1 bg-brand-primary text-white py-2 rounded hover:bg-brand-secondary transition-colors flex items-center justify-center gap-2 text-sm font-medium"
+          
         >
           <Play size={16} /> Open Workspace
         </button>
         <button 
-          className="p-2 text-text-secondary hover:text-text-primary hover:bg-tertiary rounded transition-colors"
+          
           title="Project Settings"
         >
           <Settings2 size={16} />

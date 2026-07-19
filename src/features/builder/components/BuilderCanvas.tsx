@@ -10,15 +10,15 @@ export const BuilderCanvas: React.FC = () => {
 
   if (!activeDocument) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-gray-50 text-gray-500">
+      <div >
         No active document
       </div>
     );
   }
 
   return (
-    <div className="flex-1 relative overflow-auto bg-gray-100 p-8" id="builder-canvas-container">
-      <div className="bg-white mx-auto shadow-sm min-h-[800px] w-full max-w-5xl relative" id="builder-canvas-root">
+    <div  id="builder-canvas-container">
+      <div  id="builder-canvas-root">
         <CanvasRenderer node={activeDocument} />
         <CanvasOverlay />
       </div>

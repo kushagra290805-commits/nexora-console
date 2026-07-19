@@ -16,13 +16,13 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ propertyMeta, no
 
   return (
     <div>
-      <label className="block text-xs text-gray-600 mb-1">{propertyMeta.displayName}</label>
+      <label >{propertyMeta.displayName}</label>
       {propertyMeta.type === 'string' && (
         <input 
           type="text" 
           value={(currentValue as string) || ''} 
           onChange={(e) => handleChange(e.target.value)}
-          className="w-full text-sm border p-1 rounded"
+          
         />
       )}
       {propertyMeta.type === 'number' && (
@@ -30,7 +30,7 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ propertyMeta, no
           type="number" 
           value={(currentValue as number) || 0} 
           onChange={(e) => handleChange(Number(e.target.value))}
-          className="w-full text-sm border p-1 rounded"
+          
         />
       )}
       {propertyMeta.type === 'color' && (
@@ -38,7 +38,7 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ propertyMeta, no
           type="color" 
           value={(currentValue as string) || '#000000'} 
           onChange={(e) => handleChange(e.target.value)}
-          className="w-full h-8 border rounded"
+          
         />
       )}
     </div>

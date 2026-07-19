@@ -2,7 +2,7 @@ import { EmptyState } from '../../components/feedback/Loading';
 import { Button } from '../../components/ui/Button';
 
 export const ForbiddenPage = () => (
-  <div className="flex h-full items-center justify-center">
+  <div >
     <EmptyState 
       title="403 - Forbidden" 
       description="You do not have permission to access this resource." 

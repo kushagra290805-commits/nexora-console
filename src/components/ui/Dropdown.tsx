@@ -1,7 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
-import '../../styles/components/dropdown.css';
+import type { ReactNode } from 'react';
 
-export const Dropdown: React.FC<{ trigger: React.ReactNode; children: React.ReactNode }> = ({ trigger, children }) => {
+interface DropdownProps {
+  trigger: ReactNode;
+  children: ReactNode;
+  className?: string;
+}
+
+export const Dropdown = ({ trigger, children, className = '' }: DropdownProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -16,17 +22,34 @@ export const Dropdown: React.FC<{ trigger: React.ReactNode; children: React.Reac
   }, []);
 
   return (
-    <div className="relative inline-block" ref={ref}>
-      <div onClick={() => setIsOpen(!isOpen)}>{trigger}</div>
+    <div className={`nx-dropdown ${className}`} ref={ref}>
+      <div className="nx-dropdown-trigger" onClick={() => setIsOpen(!isOpen)}>
+        {trigger}
+      </div>
       {isOpen && (
-        <div className="dropdown-menu">
-          {children}
+        <div className="nx-dropdown-menu">
+          {React.Children.map(children, child => {
+            if (React.isValidElement(child)) {
+              const childElement = child as React.ReactElement<any>;
+              return React.cloneElement(childElement, {
+                onClick: (...args: any[]) => {
+                  setIsOpen(false);
+                  if (childElement.props.onClick) childElement.props.onClick(...args);
+                }
+              } as any);
+            }
+            return child;
+          })}
         </div>
       )}
     </div>
   );
 };
 
-export const DropdownItem: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ className = '', ...props }) => (
-  <div className={"dropdown-item " + className} {...props} />
-);
+export const DropdownItem = ({ children, onClick, className = '' }: any) => {
+  return (
+    <button className={`nx-dropdown-item ${className}`} onClick={onClick}>
+      {children}
+    </button>
+  );
+};

@@ -12,17 +12,17 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      // Forward all /api calls to Odoo — eliminates CORS in dev
+      // Forward all /api calls to the FastAPI BFF backend
       '/api': {
-        target: 'http://localhost:8069',
+        target: 'http://localhost:8000',
         changeOrigin: true,
         secure: false,
       },
-      // Forward /web calls (Odoo session cookie handshake)
-      '/web': {
-        target: 'http://localhost:8069',
+      // Forward WebSocket connections
+      '/ws': {
+        target: 'ws://localhost:8000',
+        ws: true,
         changeOrigin: true,
-        secure: false,
       },
     },
   },

@@ -8,12 +8,12 @@ interface PageHeaderProps {
 
 export const PageHeader: React.FC<PageHeaderProps> = ({ title, description, actions }) => {
   return (
-    <div className="flex justify-between items-center w-full mb-4">
+    <div >
       <div>
-        <h1 className="text-2xl font-bold text-text-primary">{title}</h1>
-        {description && <p className="text-text-secondary mt-1">{description}</p>}
+        <h1 >{title}</h1>
+        {description && <p >{description}</p>}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <div >{actions}</div>}
     </div>
   );
 };

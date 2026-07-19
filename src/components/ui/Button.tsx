@@ -1,16 +1,16 @@
 import React from 'react';
-import '../../styles/components/button.css';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
+  size?: 'sm' | 'md' | 'lg';
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className = '', variant = 'primary', ...props }, ref) => {
+  ({ className = '', variant = 'primary', size = 'md', ...props }, ref) => {
     return (
       <button
         ref={ref}
-        className={"btn btn-" + variant + " " + className}
+        className={`nx-button nx-button--${variant} nx-button--${size} ${className}`}
         {...props}
       />
     );

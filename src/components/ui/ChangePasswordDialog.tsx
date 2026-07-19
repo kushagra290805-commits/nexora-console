@@ -48,8 +48,8 @@ export const ChangePasswordDialog: React.FC<Props> = ({ isOpen, onClose, force }
       onClose={force ? () => {} : onClose}
       title={force ? "Password Change Required" : "Change Password"}
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4 min-w-[300px]">
-        {force && <p className="text-sm text-yellow-600 mb-2">You must change your password before continuing.</p>}
+      <form onSubmit={handleSubmit} >
+        {force && <p >You must change your password before continuing.</p>}
         <Input 
           label="Old Password" 
           type="password" 
@@ -71,7 +71,7 @@ export const ChangePasswordDialog: React.FC<Props> = ({ isOpen, onClose, force }
           onChange={e => setConfirmPassword(e.target.value)} 
           required 
         />
-        <div className="flex justify-end gap-2 mt-4">
+        <div >
           {!force && <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>}
           <Button type="submit" variant="primary" disabled={loading}>
             {loading ? 'Saving...' : 'Change Password'}

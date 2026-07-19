@@ -10,7 +10,7 @@ export const PropertyInspector: React.FC = () => {
   
   if (selectedNodeIds.length === 0) {
     return (
-      <div className="w-80 bg-white border-l p-4 text-gray-500 text-sm">
+      <div >
         Select a node to view properties.
       </div>
     );
@@ -18,7 +18,7 @@ export const PropertyInspector: React.FC = () => {
   
   if (selectedNodeIds.length > 1) {
     return (
-      <div className="w-80 bg-white border-l p-4 text-gray-500 text-sm">
+      <div >
         Multiple nodes selected.
       </div>
     );
@@ -36,22 +36,22 @@ export const PropertyInspector: React.FC = () => {
   };
 
   return (
-    <div className="w-80 bg-white border-l flex flex-col h-full overflow-y-auto">
-      <div className="p-4 border-b font-medium text-sm flex justify-between items-center">
+    <div >
+      <div >
         <span>{metadata ? metadata.displayName : node.type} Properties</span>
         {metadata && (
-          <button onClick={handleReset} className="text-xs text-blue-600 hover:underline">
+          <button onClick={handleReset} >
             Reset
           </button>
         )}
       </div>
       
-      <div className="p-4 space-y-4">
+      <div >
         {metadata?.editableProperties.map(prop => (
           <PropertyEditor key={prop.name} propertyMeta={prop} nodeId={node.id} currentValue={node.properties[prop.name]} />
         ))}
         {!metadata && (
-          <div className="text-xs text-gray-400">No editable properties defined.</div>
+          <div >No editable properties defined.</div>
         )}
       </div>
     </div>

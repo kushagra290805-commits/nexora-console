@@ -1,67 +1,62 @@
-import axios from 'axios';
+import axios, { type AxiosInstance } from 'axios';
 import toast from 'react-hot-toast';
 
-export const apiClient = axios.create({
-  baseURL: '',   // Relative — Vite proxy forwards /api/** to Odoo in dev
-  withCredentials: true,
-  headers: {
-    'Content-Type': 'application/json',
-    'Accept': 'application/json',
-  },
-});
+// ─── Global API Client ─────────────────────────────────────────────────
+const createApiClient = (): AxiosInstance => {
+  const instance = axios.create({
+    baseURL: '/api/v1',
+    withCredentials: true,
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    },
+    timeout: 30000,
+  });
 
-// Wrap requests in JSON-RPC format
-apiClient.interceptors.request.use((config) => {
-  if (config.method?.toLowerCase() === 'post') {
-    config.data = {
-      jsonrpc: '2.0',
-      params: config.data || {}
-    };
-  }
-  return config;
-});
-
-apiClient.interceptors.response.use(
-  (response) => {
-    // Unwrap JSON-RPC response
-    if (response.data && response.data.jsonrpc === '2.0') {
-      if (response.data.error) {
-        const odooError = response.data.error;
-        toast.error(odooError.data?.message || 'Server error occurred');
-        return Promise.reject(odooError);
-      }
-      if (response.data.result) {
-        const result = response.data.result;
-        // Business logic error returned as 200 OK by Odoo
-        if (result.status === 'error') {
-          if (result.code === 401 || result.code === 403) {
-            toast.error(result.message || 'Authentication required');
-            window.dispatchEvent(new Event('auth:unauthorized'));
-          } else {
-            toast.error(result.message || 'An error occurred');
-          }
-          return Promise.reject(result);
-        }
-        // Success
-        response.data = result;
-      }
+  // ─── Request Interceptor ───────────────────────────────────────────
+  instance.interceptors.request.use((config) => {
+    // Attach JWT token if present
+    const token = localStorage.getItem('nexora_token');
+    if (token) {
+      config.headers['Authorization'] = `Bearer ${token}`;
     }
-    return response;
-  },
-  (error) => {
-    if (error.response) {
-      const status = error.response.status;
-      if (status === 401 || status === 403) {
-        toast.error('Authentication required');
+    return config;
+  });
+
+  // ─── Response Interceptor ─────────────────────────────────────────
+  instance.interceptors.response.use(
+    (response) => response,
+    (error) => {
+      if (!error.response) {
+        toast.error('Network error — backend may be offline');
+        return Promise.reject(error);
+      }
+      const { status, data } = error.response;
+
+      if (status === 401) {
+        localStorage.removeItem('nexora_token');
         window.dispatchEvent(new Event('auth:unauthorized'));
+        toast.error('Session expired. Please log in again.');
+      } else if (status === 403) {
+        toast.error('Access denied.');
       } else if (status === 404) {
-        toast.error('Resource not found');
+        // 404s are handled by callers
+      } else if (status === 422) {
+        const detail = data?.detail;
+        if (Array.isArray(detail)) {
+          detail.forEach((err: any) => toast.error(err.msg || 'Validation error'));
+        } else {
+          toast.error(detail || 'Validation error');
+        }
       } else if (status >= 500) {
-        toast.error('Server error occurred');
+        toast.error(data?.detail || 'Server error occurred');
       }
-    } else if (error.request) {
-      toast.error('Network error. Please check your connection.');
+
+      return Promise.reject(error);
     }
-    return Promise.reject(error);
-  }
-);
+  );
+
+  return instance;
+};
+
+export const apiClient = createApiClient();

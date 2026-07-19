@@ -14,12 +14,12 @@ interface DataTableProps<T> {
 
 export function DataTable<T extends { id: string | number }>({ data, columns, onRowClick }: DataTableProps<T>) {
   return (
-    <div className="w-full overflow-x-auto rounded-lg border border-border-default">
-      <table className="w-full text-left border-collapse">
+    <div >
+      <table >
         <thead>
-          <tr className="bg-tertiary border-b border-border-default text-text-secondary text-sm">
+          <tr >
             {columns.map((col) => (
-              <th key={col.key} className="px-4 py-3 font-medium">
+              <th key={col.key} >
                 {col.header}
               </th>
             ))}
@@ -30,10 +30,10 @@ export function DataTable<T extends { id: string | number }>({ data, columns, on
             <tr 
               key={item.id} 
               onClick={() => onRowClick?.(item)}
-              className={`border-b border-border-default last:border-0 hover:bg-tertiary/50 transition-colors ${onRowClick ? 'cursor-pointer' : ''}`}
+              
             >
               {columns.map((col) => (
-                <td key={col.key} className="px-4 py-3 text-sm text-text-primary">
+                <td key={col.key} >
                   {col.render ? col.render(item) : item[col.key as keyof T] as React.ReactNode}
                 </td>
               ))}
@@ -41,7 +41,7 @@ export function DataTable<T extends { id: string | number }>({ data, columns, on
           ))}
           {data.length === 0 && (
             <tr>
-              <td colSpan={columns.length} className="px-4 py-8 text-center text-text-secondary">
+              <td colSpan={columns.length} >
                 No records found.
               </td>
             </tr>

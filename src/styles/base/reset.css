@@ -1,62 +1,34 @@
-*,
-*::before,
-*::after {
+
+*, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
-html {
-  font-family: var(--font-family-base);
-  font-size: 16px;
-  line-height: 1.5;
-  -webkit-text-size-adjust: 100%;
-}
-
 body {
+  font-family: var(--font-sans);
   background-color: var(--bg-primary);
   color: var(--text-primary);
-  min-height: 100vh;
-  text-rendering: optimizeSpeed;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-ul, ol {
-  list-style: none;
-}
-
-a {
-  text-decoration: none;
-  color: inherit;
-}
-
-img, picture, video, canvas, svg {
-  display: block;
-  max-width: 100%;
 }
 
 button, input, select, textarea {
-  font: inherit;
+  font-family: inherit;
   color: inherit;
-  background: transparent;
-  border: none;
 }
 
 button {
   cursor: pointer;
+  background: none;
+  border: none;
 }
 
-button:disabled {
-  cursor: not-allowed;
+a {
+  color: inherit;
+  text-decoration: none;
 }
 
-/* Remove default focus outline and replace with custom */
-*:focus {
-  outline: none;
-}
-
-*:focus-visible {
-  outline: none;
-  box-shadow: var(--shadow-focus);
+ul, ol {
+  list-style: none;
 }

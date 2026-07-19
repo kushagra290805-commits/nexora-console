@@ -8,8 +8,8 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className = '', label, ...props }, ref) => {
     return (
-      <div className="flex flex-col gap-1 w-full">
-        {label && <label className="text-sm font-medium">{label}</label>}
+      <div >
+        {label && <label >{label}</label>}
         <input
           ref={ref}
           className={"input " + className}

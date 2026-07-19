@@ -12,12 +12,12 @@ interface EmptyStateProps {
 
 export const EmptyState: React.FC<EmptyStateProps> = ({ icon: Icon, title, description, actionLabel, onAction }) => {
   return (
-    <div className="flex flex-col items-center justify-center p-12 text-center h-full w-full">
-      <div className="bg-tertiary p-4 rounded-full mb-4">
-        <Icon size={48} className="text-text-secondary" />
+    <div className="nx-empty-state">
+      <div className="nx-empty-icon">
+        <Icon size={48} />
       </div>
-      <h3 className="text-xl font-semibold text-text-primary mb-2">{title}</h3>
-      <p className="text-text-secondary max-w-sm mb-6">{description}</p>
+      <h3 className="nx-empty-title">{title}</h3>
+      <p className="nx-empty-desc">{description}</p>
       {actionLabel && onAction && (
         <Button onClick={onAction}>{actionLabel}</Button>
       )}

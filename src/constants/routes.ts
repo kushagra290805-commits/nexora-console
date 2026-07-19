@@ -3,8 +3,9 @@ export const ROUTES = {
     LOGIN: '/login',
   },
   PRIVATE: {
-    DASHBOARD: '/',
+    DASHBOARD: '/dashboard',
     PROJECTS: '/projects',
+    PROJECT_DETAIL: '/projects/:id',
     TEMPLATES: '/templates',
     SESSIONS: '/sessions',
     WORKSPACE: '/workspace',

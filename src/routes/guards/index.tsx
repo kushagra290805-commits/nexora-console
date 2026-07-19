@@ -7,7 +7,7 @@ export const ProtectedRoute = () => {
   const { isAuthenticated, loading } = useAuthStore();
   const location = useLocation();
 
-  if (loading) return <div className="flex h-screen items-center justify-center"><LoadingSpinner /></div>;
+  if (loading) return <div ><LoadingSpinner /></div>;
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;
@@ -19,7 +19,7 @@ export const ProtectedRoute = () => {
 export const PublicRoute = () => {
   const { isAuthenticated, loading } = useAuthStore();
 
-  if (loading) return <div className="flex h-screen items-center justify-center"><LoadingSpinner /></div>;
+  if (loading) return <div ><LoadingSpinner /></div>;
 
   if (isAuthenticated) {
     return <Navigate to="/" replace />;

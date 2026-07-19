@@ -1,0 +1,90 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiClient } from '../../api/client';
+
+const AI_KEYS = {
+  RUNNING: 'ai:running',
+  FAILED: 'ai:failed',
+  QUEUE: 'ai:queue',
+  TOKENS: 'ai:tokens',
+  MODEL_STATS: 'ai:model_stats',
+  PROVIDERS: 'ai:providers',
+};
+
+export const useRunningJobs = () =>
+  useQuery({
+    queryKey: [AI_KEYS.RUNNING],
+    queryFn: () => apiClient.get('/ai/jobs/running').then(r => r.data),
+    refetchInterval: 15000,
+  });
+
+export const useFailedJobs = (limit = 20) =>
+  useQuery({
+    queryKey: [AI_KEYS.FAILED, limit],
+    queryFn: () => apiClient.get('/ai/jobs/failed', { params: { limit } }).then(r => r.data),
+    refetchInterval: 30000,
+  });
+
+export const useJobQueue = () =>
+  useQuery({
+    queryKey: [AI_KEYS.QUEUE],
+    queryFn: () => apiClient.get('/ai/queue').then(r => r.data),
+    refetchInterval: 15000,
+  });
+
+export const useTokenUsage = (hours = 24) =>
+  useQuery({
+    queryKey: [AI_KEYS.TOKENS, hours],
+    queryFn: () => apiClient.get('/ai/tokens', { params: { hours } }).then(r => r.data),
+    refetchInterval: 60000,
+  });
+
+export const useModelStats = () =>
+  useQuery({
+    queryKey: [AI_KEYS.MODEL_STATS],
+    queryFn: () => apiClient.get('/ai/models/stats').then(r => r.data),
+    refetchInterval: 60000,
+  });
+
+export const useProviders = () =>
+  useQuery({
+    queryKey: [AI_KEYS.PROVIDERS],
+    queryFn: () => apiClient.get('/providers').then(r => r.data),
+    staleTime: 60000,
+  });
+
+export const useGetProvider = (providerId: string) =>
+  useQuery({
+    queryKey: [AI_KEYS.PROVIDERS, providerId],
+    queryFn: () => apiClient.get(`/providers/${providerId}`).then(r => r.data),
+    enabled: !!providerId,
+    staleTime: 30000,
+  });
+
+export const useSaveProvider = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ providerId, data }: { providerId: string; data: Record<string, unknown> }) =>
+      apiClient.post(`/providers/${providerId}`, data).then(r => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [AI_KEYS.PROVIDERS] });
+    },
+  });
+};
+
+export const useTestProvider = () =>
+  useMutation({
+    mutationFn: (providerId: string) =>
+      apiClient.post(`/providers/${providerId}/test`).then(r => r.data),
+  });
+
+export const useRetryJob = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (jobId: number) => apiClient.post(`/ai/jobs/${jobId}/retry`).then(r => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [AI_KEYS.RUNNING] });
+      queryClient.invalidateQueries({ queryKey: [AI_KEYS.FAILED] });
+      queryClient.invalidateQueries({ queryKey: [AI_KEYS.QUEUE] });
+    },
+  });
+};

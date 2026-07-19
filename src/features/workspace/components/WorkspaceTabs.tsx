@@ -9,16 +9,14 @@ export const WorkspaceTabs: React.FC = () => {
   ];
 
   return (
-    <div className="flex bg-tertiary border-b border-border-default overflow-x-auto h-10">
+    <div >
       {tabs.map((tab) => (
         <div
           key={tab.id}
-          className={`group flex items-center gap-2 px-4 border-r border-border-default cursor-pointer text-sm min-w-[120px] max-w-[200px] ${
-            tab.active ? 'bg-primary text-brand-primary border-t-2 border-t-brand-primary' : 'text-text-secondary hover:bg-secondary'
-          }`}
+          
         >
-          <span className="truncate flex-1">{tab.name}</span>
-          <button className="opacity-0 group-hover:opacity-100 p-0.5 hover:bg-border-default rounded">
+          <span >{tab.name}</span>
+          <button >
             <X size={14} />
           </button>
         </div>

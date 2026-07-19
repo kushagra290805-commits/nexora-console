@@ -29,7 +29,7 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="flex h-screen items-center justify-center">
+        <div >
           <EmptyState 
             title="Application Error" 
             description={this.state.error?.message || "An unexpected error occurred."} 

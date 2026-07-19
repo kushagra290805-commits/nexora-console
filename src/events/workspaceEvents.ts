@@ -189,6 +189,53 @@ export const emitAssemblyCompleted = (payload: { sessionId: string, manifestPath
 export const emitAssemblyValidationFailed = (payload: { sessionId: string, errors: string[] }) => eventBus.emit('ASSEMBLY_VALIDATION_FAILED', payload);
 export const emitExportCompleted = (payload: { sessionId: string, target: string }) => eventBus.emit('EXPORT_COMPLETED', payload);
 
+// --- Phase 10S Infrastructure Events ---
+export const emitInfrastructurePlanned = (payload: { sessionId: string, profileId: string }) => eventBus.emit('INFRASTRUCTURE_PLANNED', payload);
+export const emitDeploymentPreparationStarted = (payload: { sessionId: string }) => eventBus.emit('DEPLOYMENT_PREPARATION_STARTED', payload);
+export const emitDeploymentPackageCreated = (payload: { sessionId: string, packageId: string }) => eventBus.emit('DEPLOYMENT_PACKAGE_CREATED', payload);
+export const emitDeploymentValidationCompleted = (payload: { sessionId: string, isValid: boolean }) => eventBus.emit('DEPLOYMENT_VALIDATION_COMPLETED', payload);
+export const emitDeploymentFailed = (payload: { sessionId: string, errors: string[] }) => eventBus.emit('DEPLOYMENT_FAILED', payload);
+export const emitCostEstimationCompleted = (payload: { sessionId: string, estimatedMonthlyCostUsd: number }) => eventBus.emit('COST_ESTIMATION_COMPLETED', payload);
+
+// --- Phase 10T Business Knowledge Events ---
+export const emitBusinessDiscoveryStarted = (payload: { sessionId: string, providers: string[] }) => eventBus.emit('BUSINESS_DISCOVERY_STARTED', payload);
+export const emitBusinessDiscoveryCompleted = (payload: { sessionId: string }) => eventBus.emit('BUSINESS_DISCOVERY_COMPLETED', payload);
+export const emitBusinessVerified = (payload: { sessionId: string }) => eventBus.emit('BUSINESS_VERIFIED', payload);
+export const emitBusinessEnriched = (payload: { sessionId: string }) => eventBus.emit('BUSINESS_ENRICHED', payload);
+export const emitImageAnalysisCompleted = (payload: { sessionId: string, assetCount: number }) => eventBus.emit('IMAGE_ANALYSIS_COMPLETED', payload);
+
+// --- Phase 10U Orchestrator Events ---
+export const emitGenerationStarted = (payload: { sessionId: string, projectId: string }) => eventBus.emit('GENERATION_STARTED', payload);
+export const emitPhaseStarted = (payload: { sessionId: string, phaseId: string }) => eventBus.emit('PHASE_STARTED', payload);
+export const emitPhaseCompleted = (payload: { sessionId: string, phaseId: string }) => eventBus.emit('PHASE_COMPLETED', payload);
+export const emitGenerationProgress = (payload: { sessionId: string, progress: number }) => eventBus.emit('GENERATION_PROGRESS', payload);
+export const emitGenerationCompleted = (payload: { sessionId: string, finalPackageId?: string }) => eventBus.emit('GENERATION_COMPLETED', payload);
+export const emitGenerationFailed = (payload: { sessionId: string, errors: string[] }) => eventBus.emit('GENERATION_FAILED', payload);
+
+// --- Phase 10V Collaboration Events ---
+export const emitReviewStarted = (payload: { sessionId: string, reviewId: string }) => eventBus.emit('REVIEW_STARTED', payload);
+export const emitCommentAdded = (payload: { sessionId: string, commentId: string }) => eventBus.emit('COMMENT_ADDED', payload);
+export const emitReviewUpdated = (payload: { sessionId: string, reviewId: string }) => eventBus.emit('REVIEW_UPDATED', payload);
+export const emitItemApproved = (payload: { sessionId: string, approvalId: string }) => eventBus.emit('ITEM_APPROVED', payload);
+export const emitItemRejected = (payload: { sessionId: string, rejectionId: string }) => eventBus.emit('ITEM_REJECTED', payload);
+export const emitChangesRequested = (payload: { sessionId: string, changeRequestId: string }) => eventBus.emit('CHANGES_REQUESTED', payload);
+export const emitFileUploaded = (payload: { sessionId: string, assetId: string }) => eventBus.emit('FILE_UPLOADED', payload);
+export const emitReviewCompleted = (payload: { sessionId: string, reviewId: string }) => eventBus.emit('REVIEW_COMPLETED', payload);
+
+// --- Phase 10W Lifecycle Events ---
+export const emitProjectStarted = (payload: { sessionId: string, projectId: string }) => eventBus.emit('PROJECT_STARTED', payload);
+export const emitProjectStateChanged = (payload: { sessionId: string, projectId: string, previousState: string, newState: string }) => eventBus.emit('PROJECT_STATE_CHANGED', payload);
+export const emitMilestoneCompleted = (payload: { sessionId: string, milestoneId: string }) => eventBus.emit('MILESTONE_COMPLETED', payload);
+export const emitDeadlineApproaching = (payload: { sessionId: string, deadlineId: string }) => eventBus.emit('DEADLINE_APPROACHING', payload);
+export const emitProjectArchived = (payload: { sessionId: string, projectId: string }) => eventBus.emit('PROJECT_ARCHIVED', payload);
+export const emitProjectCancelled = (payload: { sessionId: string, projectId: string }) => eventBus.emit('PROJECT_CANCELLED', payload);
+
+// --- Phase 10X Operations & Automation Events ---
+export const emitAutomationTriggered = (payload: { sessionId: string, ruleId: string }) => eventBus.emit('AUTOMATION_TRIGGERED', payload);
+export const emitAutomationCompleted = (payload: { sessionId: string, ruleId: string }) => eventBus.emit('AUTOMATION_COMPLETED', payload);
+export const emitAutomationFailed = (payload: { sessionId: string, ruleId: string, errors: string[] }) => eventBus.emit('AUTOMATION_FAILED', payload);
+export const emitActionExecuted = (payload: { sessionId: string, ruleId: string, actionType: string }) => eventBus.emit('ACTION_EXECUTED', payload);
+
 export type WorkspaceEvent = 
   | { type: 'WorkspaceOpened'; payload: { id: string } }
   | { type: 'WorkspaceClosed'; payload: { id: string } }
@@ -282,4 +329,51 @@ export type WorkspaceEvent =
   | { type: 'AssemblyStarted'; payload: { sessionId: string; profile: string } }
   | { type: 'AssemblyCompleted'; payload: { sessionId: string; manifestPath: string } }
   | { type: 'AssemblyValidationFailed'; payload: { sessionId: string; errors: string[] } }
-  | { type: 'ExportCompleted'; payload: { sessionId: string; target: string } };
+  | { type: 'ExportCompleted'; payload: { sessionId: string; target: string } }
+  
+  // Phase 10S Infrastructure Events
+  | { type: 'InfrastructurePlanned'; payload: { sessionId: string; profileId: string } }
+  | { type: 'DeploymentPreparationStarted'; payload: { sessionId: string } }
+  | { type: 'DeploymentPackageCreated'; payload: { sessionId: string; packageId: string } }
+  | { type: 'DeploymentValidationCompleted'; payload: { sessionId: string; isValid: boolean } }
+  | { type: 'DeploymentFailed'; payload: { sessionId: string; errors: string[] } }
+  | { type: 'CostEstimationCompleted'; payload: { sessionId: string; estimatedMonthlyCostUsd: number } }
+  
+  // Phase 10T Business Knowledge Events
+  | { type: 'BusinessDiscoveryStarted'; payload: { sessionId: string; providers: string[] } }
+  | { type: 'BusinessDiscoveryCompleted'; payload: { sessionId: string } }
+  | { type: 'BusinessVerified'; payload: { sessionId: string } }
+  | { type: 'BusinessEnriched'; payload: { sessionId: string } }
+  | { type: 'ImageAnalysisCompleted'; payload: { sessionId: string; assetCount: number } }
+
+  // Phase 10U Orchestrator Events
+  | { type: 'GenerationStarted'; payload: { sessionId: string; projectId: string } }
+  | { type: 'PhaseStarted'; payload: { sessionId: string; phaseId: string } }
+  | { type: 'PhaseCompleted'; payload: { sessionId: string; phaseId: string } }
+  | { type: 'GenerationProgress'; payload: { sessionId: string; progress: number } }
+  | { type: 'GenerationCompleted'; payload: { sessionId: string; finalPackageId?: string } }
+  | { type: 'GenerationFailed'; payload: { sessionId: string; errors: string[] } }
+  
+  // Phase 10V Collaboration Events
+  | { type: 'ReviewStarted'; payload: { sessionId: string; reviewId: string } }
+  | { type: 'CommentAdded'; payload: { sessionId: string; commentId: string } }
+  | { type: 'ReviewUpdated'; payload: { sessionId: string; reviewId: string } }
+  | { type: 'ItemApproved'; payload: { sessionId: string; approvalId: string } }
+  | { type: 'ItemRejected'; payload: { sessionId: string; rejectionId: string } }
+  | { type: 'ChangesRequested'; payload: { sessionId: string; changeRequestId: string } }
+  | { type: 'FileUploaded'; payload: { sessionId: string; assetId: string } }
+  | { type: 'ReviewCompleted'; payload: { sessionId: string; reviewId: string } }
+  
+  // Phase 10W Lifecycle Events
+  | { type: 'ProjectStarted'; payload: { sessionId: string; projectId: string } }
+  | { type: 'ProjectStateChanged'; payload: { sessionId: string; projectId: string; previousState: string; newState: string } }
+  | { type: 'MilestoneCompleted'; payload: { sessionId: string; milestoneId: string } }
+  | { type: 'DeadlineApproaching'; payload: { sessionId: string; deadlineId: string } }
+  | { type: 'ProjectArchived'; payload: { sessionId: string; projectId: string } }
+  | { type: 'ProjectCancelled'; payload: { sessionId: string; projectId: string } }
+  
+  // Phase 10X Operations & Automation Events
+  | { type: 'AutomationTriggered'; payload: { sessionId: string; ruleId: string } }
+  | { type: 'AutomationCompleted'; payload: { sessionId: string; ruleId: string } }
+  | { type: 'AutomationFailed'; payload: { sessionId: string; ruleId: string; errors: string[] } }
+  | { type: 'ActionExecuted'; payload: { sessionId: string; ruleId: string; actionType: string } };

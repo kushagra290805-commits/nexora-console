@@ -4,7 +4,7 @@ import { EmptyState } from '../../../components/feedback/EmptyState';
 
 export const EmptyWorkspace: React.FC = () => {
   return (
-    <div className="flex-1 flex items-center justify-center bg-primary">
+    <div >
       <EmptyState
         icon={Code2}
         title="No Active Workspace"

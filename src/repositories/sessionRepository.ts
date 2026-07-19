@@ -1,24 +1,57 @@
+import { apiClient } from '../api/client';
 import type { Session, SessionListResponse } from '../types/session';
-import { mockSessionProvider } from '../mocks/sessions';
-// import { sessionService } from '../services/sessionService'; // For future use
-
-const USE_MOCKS = true;
 
 export const sessionRepository = {
-  getSessions: async (): Promise<SessionListResponse> => {
-    if (USE_MOCKS) return mockSessionProvider.getSessions();
-    throw new Error('Not implemented');
+  getSessions: async (params?: { search?: string; status?: string }): Promise<SessionListResponse> => {
+    const res = await apiClient.get('/sessions', { params });
+    return res.data;
   },
+
+  getSession: async (id: string): Promise<Session | null> => {
+    try {
+      const res = await apiClient.get(`/sessions/${id}`);
+      return res.data;
+    } catch (err: any) {
+      if (err.response?.status === 404) return null;
+      throw err;
+    }
+  },
+
   createSession: async (projectId: string, name: string): Promise<Session> => {
-    if (USE_MOCKS) return mockSessionProvider.createSession(projectId, name);
-    throw new Error('Not implemented');
+    const res = await apiClient.post('/sessions', { projectId, name });
+    return res.data;
   },
-  updateSession: async (id: string, updates: Partial<Session>): Promise<Session> => {
-    if (USE_MOCKS) return mockSessionProvider.updateSession(id, updates);
-    throw new Error('Not implemented');
+
+  resumeSession: async (id: string): Promise<void> => {
+    await apiClient.post(`/sessions/${id}/resume`);
   },
+
+  pauseSession: async (id: string): Promise<void> => {
+    await apiClient.post(`/sessions/${id}/pause`);
+  },
+
+  terminateSession: async (id: string): Promise<void> => {
+    await apiClient.post(`/sessions/${id}/terminate`);
+  },
+
+  restartSession: async (id: string): Promise<void> => {
+    await apiClient.post(`/sessions/${id}/restart`);
+  },
+
   deleteSession: async (id: string): Promise<void> => {
-    if (USE_MOCKS) return mockSessionProvider.deleteSession(id);
-    throw new Error('Not implemented');
-  }
+    await apiClient.delete(`/sessions/${id}`);
+  },
+
+  // Legacy compat — maps to pause/resume
+  updateSession: async (id: string, updates: Partial<Session>): Promise<Session> => {
+    if (updates.status === 'active') {
+      await apiClient.post(`/sessions/${id}/resume`);
+    } else if (updates.status === 'idle') {
+      await apiClient.post(`/sessions/${id}/pause`);
+    } else if (updates.status === 'terminated') {
+      await apiClient.post(`/sessions/${id}/terminate`);
+    }
+    const res = await apiClient.get(`/sessions/${id}`);
+    return res.data;
+  },
 };
