@@ -1,0 +1,59 @@
+{
+  "suites": [
+    {
+      "id": "req-restaurant",
+      "name": "Luxury Italian Restaurant",
+      "requirements": {
+        "business_name": "Bella Vista",
+        "industry": "Restaurant",
+        "required_pages": "Home, Menu, Reservations, About",
+        "features": "Online booking, High-res gallery, Responsive",
+        "design_style": "Elegant, Dark Mode, Gold accents"
+      }
+    },
+    {
+      "id": "req-saas",
+      "name": "B2B SaaS Landing Page",
+      "requirements": {
+        "business_name": "MetricsPro",
+        "industry": "SaaS",
+        "required_pages": "Home, Pricing, Features, Integration",
+        "features": "Interactive pricing slider, Testimonials, Analytics dashboard mockup",
+        "design_style": "Modern, clean, flat, vibrant blue and white"
+      }
+    },
+    {
+      "id": "req-lawfirm",
+      "name": "Corporate Law Firm",
+      "requirements": {
+        "business_name": "Smith & Wesson Legal",
+        "industry": "Law Firm",
+        "required_pages": "Home, Practice Areas, Attorneys, Contact",
+        "features": "Consultation form, Testimonials, Accessible",
+        "design_style": "Professional, trustworthy, navy blue, serif fonts"
+      }
+    },
+    {
+      "id": "req-portfolio",
+      "name": "Creative Agency Portfolio",
+      "requirements": {
+        "business_name": "Studio X",
+        "industry": "Agency",
+        "required_pages": "Home, Work, Services, Contact",
+        "features": "Masonry grid gallery, contact form, dark theme",
+        "design_style": "Minimalist, bold typography, monochrome"
+      }
+    },
+    {
+      "id": "req-dental",
+      "name": "Local Dental Clinic",
+      "requirements": {
+        "business_name": "Bright Smiles Dental",
+        "industry": "Healthcare",
+        "required_pages": "Home, Services, Our Team, Appointments",
+        "features": "Appointment scheduler widget, Map integration, Reviews",
+        "design_style": "Clean, medical, light blue and white, accessible"
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { sessionRepository } from '../../repositories/sessionRepository';
+import { sessionRepository, builderConfigurationRepository } from '../../repositories/sessionRepository';
 import { QUERY_KEYS } from '../../constants/queryKeys';
+import type { CreateSessionPayload } from '../../types/session';
 
 export const useSessions = (params?: { search?: string; status?: string }) => {
   return useQuery({
@@ -18,11 +19,19 @@ export const useSession = (id: string) => {
   });
 };
 
+export const useBuilderConfigurations = () => {
+  return useQuery({
+    queryKey: [QUERY_KEYS.BUILDER_CONFIGURATIONS],
+    queryFn: () => builderConfigurationRepository.getAll(),
+    staleTime: 5 * 60 * 1000, // Configs rarely change — cache 5 minutes
+  });
+};
+
 export const useCreateSession = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ projectId, name }: { projectId: string; name: string }) =>
-      sessionRepository.createSession(projectId, name),
+    mutationFn: (payload: CreateSessionPayload) =>
+      sessionRepository.createSession(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.SESSIONS] });
     },
@@ -57,16 +66,6 @@ export const useDeleteSession = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => sessionRepository.deleteSession(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.SESSIONS] }),
-  });
-};
-
-// Legacy compatibility
-export const useUpdateSession = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, updates }: { id: string; updates: Parameters<typeof sessionRepository.updateSession>[1] }) =>
-      sessionRepository.updateSession(id, updates),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.SESSIONS] }),
   });
 };

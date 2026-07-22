@@ -5,7 +5,7 @@ load_dotenv()
 
 class Settings:
     # Odoo
-    ODOO_URL: str = os.getenv("ODOO_URL", "http://localhost:8069")
+    ODOO_URL: str = os.getenv("ODOO_URL", "http://127.0.0.1:8069")
     ODOO_DB: str = os.getenv("ODOO_DB", "nexora_studio")
     ODOO_USERNAME: str = os.getenv("ODOO_USERNAME", "kushagra290805@gmail.com")
     ODOO_PASSWORD: str = os.getenv("ODOO_PASSWORD", "Admin@123")

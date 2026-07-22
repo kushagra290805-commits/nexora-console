@@ -1,5 +1,10 @@
 import { apiClient } from '../api/client';
-import type { Session, SessionListResponse } from '../types/session';
+import type {
+  Session,
+  SessionListResponse,
+  CreateSessionPayload,
+  BuilderConfigurationListResponse,
+} from '../types/session';
 
 export const sessionRepository = {
   getSessions: async (params?: { search?: string; status?: string }): Promise<SessionListResponse> => {
@@ -17,8 +22,8 @@ export const sessionRepository = {
     }
   },
 
-  createSession: async (projectId: string, name: string): Promise<Session> => {
-    const res = await apiClient.post('/sessions', { projectId, name });
+  createSession: async (payload: CreateSessionPayload): Promise<Session> => {
+    const res = await apiClient.post('/sessions', payload);
     return res.data;
   },
 
@@ -41,17 +46,11 @@ export const sessionRepository = {
   deleteSession: async (id: string): Promise<void> => {
     await apiClient.delete(`/sessions/${id}`);
   },
+};
 
-  // Legacy compat — maps to pause/resume
-  updateSession: async (id: string, updates: Partial<Session>): Promise<Session> => {
-    if (updates.status === 'active') {
-      await apiClient.post(`/sessions/${id}/resume`);
-    } else if (updates.status === 'idle') {
-      await apiClient.post(`/sessions/${id}/pause`);
-    } else if (updates.status === 'terminated') {
-      await apiClient.post(`/sessions/${id}/terminate`);
-    }
-    const res = await apiClient.get(`/sessions/${id}`);
+export const builderConfigurationRepository = {
+  getAll: async (): Promise<BuilderConfigurationListResponse> => {
+    const res = await apiClient.get('/builder-configurations');
     return res.data;
   },
 };

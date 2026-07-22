@@ -1,30 +1,28 @@
 import { apiClient } from '../api/client';
-import type {
-  ChangePasswordRequest,
-  GenericResponse,
-  LoginRequest,
-  LoginResponse,
-  ResetPasswordRequest,
-  SessionResponse,
-} from '../types/auth';
 
 export const authService = {
-  checkSession: (): Promise<GenericResponse<SessionResponse>> =>
-    apiClient.post('/api/v1/auth/session').then((r) => r.data),
+  /**
+   * Login via FastAPI BFF → Odoo authenticate → returns JWT.
+   * POST /auth/login
+   */
+  login: async (credentials: { username: string; password: string }) => {
+    const res = await apiClient.post('/auth/login', credentials);
+    return res.data; // { access_token, token_type, username }
+  },
 
-  login: (credentials: LoginRequest): Promise<GenericResponse<LoginResponse>> =>
-    apiClient.post('/api/v1/auth/login', credentials).then((r) => r.data),
+  /**
+   * Validate existing JWT.
+   * GET /auth/me
+   */
+  checkSession: async () => {
+    const res = await apiClient.get('/auth/me');
+    return res.data; // { sub, role }
+  },
 
-  logout: (): Promise<GenericResponse<Record<string, never>>> =>
-    apiClient.post('/api/v1/auth/logout').then((r) => r.data),
-
-  changePassword: (
-    data: ChangePasswordRequest,
-  ): Promise<GenericResponse<Record<string, never>>> =>
-    apiClient.post('/api/v1/auth/change-password', data).then((r) => r.data),
-
-  resetPassword: (
-    data: ResetPasswordRequest,
-  ): Promise<GenericResponse<{ user_id: number; temporary_password?: string; must_change_password?: boolean }>> =>
-    apiClient.post('/api/v1/auth/reset-password', data).then((r) => r.data),
+  /**
+   * Logout — clear local token (no server-side session in JWT model).
+   */
+  logout: async () => {
+    localStorage.removeItem('nexora_token');
+  },
 };

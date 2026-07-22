@@ -12,7 +12,7 @@ export const mockDashboardProvider = {
           stats: {
             activeProjects: MOCK_PROJECTS.filter((p) => p.status === 'active').length,
             totalTemplates: MOCK_TEMPLATES.length,
-            activeSessions: MOCK_SESSIONS.filter((s: Session) => s.status === 'active').length,
+            activeSessions: MOCK_SESSIONS.filter((s: Session) => s.status === 'running').length,
             cpuUsage: 34,
           },
           recentProjects: MOCK_PROJECTS.slice(0, 5),

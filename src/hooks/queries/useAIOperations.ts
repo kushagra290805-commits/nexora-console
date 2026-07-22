@@ -8,6 +8,7 @@ const AI_KEYS = {
   TOKENS: 'ai:tokens',
   MODEL_STATS: 'ai:model_stats',
   PROVIDERS: 'ai:providers',
+  ODOO_SETTINGS_URL: 'config:odoo_settings_url',
 };
 
 export const useRunningJobs = () =>
@@ -60,16 +61,12 @@ export const useGetProvider = (providerId: string) =>
     staleTime: 30000,
   });
 
-export const useSaveProvider = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ providerId, data }: { providerId: string; data: Record<string, unknown> }) =>
-      apiClient.post(`/providers/${providerId}`, data).then(r => r.data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [AI_KEYS.PROVIDERS] });
-    },
+export const useOdooSettingsUrl = () =>
+  useQuery({
+    queryKey: [AI_KEYS.ODOO_SETTINGS_URL],
+    queryFn: () => apiClient.get('/config/odoo-settings-url').then(r => r.data),
+    staleTime: 3600000, // 1 hour
   });
-};
 
 export const useTestProvider = () =>
   useMutation({
@@ -84,6 +81,17 @@ export const useRetryJob = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [AI_KEYS.RUNNING] });
       queryClient.invalidateQueries({ queryKey: [AI_KEYS.FAILED] });
+      queryClient.invalidateQueries({ queryKey: [AI_KEYS.QUEUE] });
+    },
+  });
+};
+
+export const useStartJob = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (jobId: number) => apiClient.post(`/ai/jobs/${jobId}/start`).then(r => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [AI_KEYS.RUNNING] });
       queryClient.invalidateQueries({ queryKey: [AI_KEYS.QUEUE] });
     },
   });

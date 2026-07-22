@@ -8,9 +8,10 @@ export let MOCK_SESSIONS: Session[] = [
     startedAt: new Date(Date.now() - 3600000 * 2).toISOString(),
     createdAt: new Date(Date.now() - 3600000 * 24).toISOString(),
     updatedAt: new Date(Date.now() - 3600000 * 2).toISOString(),
-    lastOpened: new Date(Date.now() - 3600000 * 1).toISOString(),
-    status: 'active',
-    environment: 'development',
+    lastActivity: new Date(Date.now() - 3600000 * 1).toISOString(),
+    status: 'running',
+    runtimeState: 'running',
+    runtimeHealth: 'healthy',
   },
   {
     id: 'sess-002',
@@ -19,9 +20,9 @@ export let MOCK_SESSIONS: Session[] = [
     startedAt: new Date(Date.now() - 3600000 * 48).toISOString(),
     createdAt: new Date(Date.now() - 3600000 * 48).toISOString(),
     updatedAt: new Date(Date.now() - 3600000 * 24).toISOString(),
-    lastOpened: null,
-    status: 'terminated',
-    environment: 'production',
+    status: 'cancelled',
+    runtimeState: 'stopped',
+    runtimeHealth: 'unknown',
   },
 ];
 
@@ -44,9 +45,10 @@ export const mockSessionProvider = {
           startedAt: new Date().toISOString(),
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
-          lastOpened: new Date().toISOString(),
-          status: 'active',
-          environment: 'development',
+          lastActivity: new Date().toISOString(),
+          status: 'running',
+          runtimeState: 'running',
+          runtimeHealth: 'healthy',
         };
         MOCK_SESSIONS = [newSession, ...MOCK_SESSIONS];
         resolve(newSession);

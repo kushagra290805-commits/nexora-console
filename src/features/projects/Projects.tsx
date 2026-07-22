@@ -10,6 +10,7 @@ import { LoadingSkeleton } from '../../components/feedback/LoadingSkeleton';
 import { Button } from '../../components/ui/Button';
 import type { Project } from '../../types/project';
 import toast from 'react-hot-toast';
+import { ProjectCard } from './components/ProjectCard';
 
 export const Projects = () => {
   const navigate = useNavigate();
@@ -184,46 +185,7 @@ export const Projects = () => {
       ) : (
         <div className="nx-projects-grid">
           {projects.map(p => (
-            <Card
-              key={p.id}
-              className="nx-project-card"
-              onClick={() => navigate(`${ROUTES.PRIVATE.PROJECTS}/${p.id}`)}
-            >
-              <div className="nx-project-card-header">
-                <div>
-                  <h3 className="nx-project-card-title">{p.name}</h3>
-                  <p className="nx-project-card-subtitle">{p.client || 'No client'}</p>
-                </div>
-                <StatusChip status={p.status} />
-              </div>
-
-              {p.description && (
-                <p className="nx-project-card-desc">{p.description}</p>
-              )}
-
-              <div className="nx-project-card-progress">
-                <div className="nx-progress-header">
-                  <span>Completion</span>
-                  <span>—</span>
-                </div>
-                <Progress value={0} />
-              </div>
-
-              <div className="nx-project-card-footer">
-                <span>
-                  Updated: {p.updatedAt
-                    ? new Date(p.updatedAt).toLocaleDateString()
-                    : 'N/A'}
-                </span>
-                <button
-                  className="nx-text-danger"
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '12px' }}
-                  onClick={e => handleDelete(e, p.id)}
-                >
-                  Delete
-                </button>
-              </div>
-            </Card>
+            <ProjectCard key={p.id} project={p} />
           ))}
         </div>
       )}

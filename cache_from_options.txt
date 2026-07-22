@@ -1,0 +1,30 @@
+The `--cache-from` option in `docker build` (specifically when using BuildKit or `docker buildx`) accepts several types of cache backends. Here are the available choices:
+
+1. `registry`
+   - Description: Retrieves the build cache from a container registry.
+   - Example: `--cache-from type=registry,ref=user/app:cache`
+   - Use case: Ideal for CI/CD pipelines as it allows caching across different runners and machines.
+
+2. `local`
+   - Description: Retrieves the build cache from a local directory on the filesystem.
+   - Example: `--cache-from type=local,src=/path/to/cache/dir`
+   - Use case: Useful for local development or when sharing cache via a mounted network drive.
+
+3. `gha` (GitHub Actions)
+   - Description: Retrieves the build cache using the GitHub Actions Cache API.
+   - Example: `--cache-from type=gha`
+   - Use case: Highly optimized and recommended when building images within GitHub Actions workflows.
+
+4. `s3`
+   - Description: Retrieves the build cache from an Amazon S3 bucket.
+   - Example: `--cache-from type=s3,region=us-east-1,bucket=my-cache-bucket,name=my-image`
+   - Use case: Useful for teams utilizing AWS infrastructure for centralized cache storage.
+
+5. `azblob`
+   - Description: Retrieves the build cache from Azure Blob Storage.
+   - Example: `--cache-from type=azblob,name=my-image,account=myaccount`
+   - Use case: Useful for teams utilizing Azure infrastructure for centralized cache storage.
+
+6. `inline`
+   - Description: Embeds the build cache directly into the image layers.
+   - Use case: Simple caching where the cache travels with the image.

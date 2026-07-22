@@ -7,6 +7,9 @@ from api.routes import router
 from api.ws import router as ws_router
 from config.settings import settings
 
+import instrument_backend
+instrument_backend.patch_fastapi()
+
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
@@ -24,18 +27,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# ─── Request logging middleware ─────────────────────────────────────────
-@app.middleware("http")
-async def log_requests(request: Request, call_next):
-    request_id = str(uuid.uuid4())[:8]
-    start = time.perf_counter()
-    response = await call_next(request)
-    duration_ms = round((time.perf_counter() - start) * 1000, 1)
-    # Add request ID and timing headers
-    response.headers["X-Request-ID"] = request_id
-    response.headers["X-Response-Time"] = f"{duration_ms}ms"
-    return response
 
 # ─── Global error handler ───────────────────────────────────────────────
 @app.exception_handler(Exception)

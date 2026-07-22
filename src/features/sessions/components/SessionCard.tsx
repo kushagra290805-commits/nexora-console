@@ -1,7 +1,7 @@
 import React from 'react';
 import { Play, Square, ExternalLink, TerminalSquare, Cpu, Clock, Activity, Trash2, XCircle } from 'lucide-react';
 import type { Session } from '../../../types/session';
-import { StatusChip } from '../../../components/ui/StatusChip';
+import { SESSION_STATUS_LABELS, SESSION_STATUS_TAB_MAP } from '../../../types/session';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 
@@ -11,24 +11,36 @@ interface SessionCardProps {
   onPause: () => void;
   onTerminate: () => void;
   onDelete: () => void;
-  // Legacy compat
-  onUpdate?: (updates: Partial<Session>) => void;
 }
 
 const HealthDot: React.FC<{ health?: string }> = ({ health }) => {
   const colorMap: Record<string, string> = {
-    healthy: 'bg-success',
+    healthy:  'bg-success',
     degraded: 'bg-warning',
-    error: 'bg-danger',
-    unknown: 'bg-secondary',
+    failed:   'bg-danger',
+    error:    'bg-danger',
+    unknown:  'bg-secondary',
   };
   return (
     <span
       className={`nx-pulse-dot ${colorMap[health || 'unknown'] || 'bg-secondary'}`}
-      title={`Runtime: ${health || 'unknown'}`}
+      title={`Runtime health: ${health || 'unknown'}`}
     />
   );
 };
+
+/**
+ * Returns the CSS class for a lifecycle status badge.
+ * Mapped from the UI tab group (active / idle / terminated).
+ */
+function getStatusClass(tabGroup: string): string {
+  switch (tabGroup) {
+    case 'active':     return 'nx-chip-success';
+    case 'idle':       return 'nx-chip-secondary';
+    case 'terminated': return 'nx-chip-danger';
+    default:           return 'nx-chip-secondary';
+  }
+}
 
 export const SessionCard: React.FC<SessionCardProps> = ({
   session,
@@ -37,14 +49,27 @@ export const SessionCard: React.FC<SessionCardProps> = ({
   onTerminate,
   onDelete,
 }) => {
-  const isActive = session.status === 'active';
-  const isTerminated = session.status === 'terminated' || session.status === 'archived';
+  /**
+   * "Active" means the runtime is currently running or busy.
+   * This is determined by runtimeState, NOT by lifecycle status.
+   */
+  const isRuntimeActive = session.runtimeState === 'running' || session.runtimeState === 'busy';
+
+  /**
+   * "Terminated" means the session lifecycle has reached a terminal state.
+   * Determined by lifecycle status, NOT runtime state.
+   */
+  const tabGroup = SESSION_STATUS_TAB_MAP[session.status] ?? 'idle';
+  const isTerminated = tabGroup === 'terminated';
+
+  const statusLabel = SESSION_STATUS_LABELS[session.status] ?? session.status;
+  const statusClass = getStatusClass(tabGroup);
 
   const timeAgo = (dateStr: string) => {
     if (!dateStr) return 'N/A';
     const diff = Date.now() - new Date(dateStr).getTime();
-    if (diff < 60000) return 'Just now';
-    if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+    if (diff < 60000)    return 'Just now';
+    if (diff < 3600000)  return `${Math.floor(diff / 60000)}m ago`;
     if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
     return `${Math.floor(diff / 86400000)}d ago`;
   };
@@ -55,14 +80,19 @@ export const SessionCard: React.FC<SessionCardProps> = ({
         <div className="nx-session-title-area">
           <h3 className="nx-session-title">
             {session.name}
-            {isActive && (
-              <span className="nx-text-success" title="Session is active">
+            {isRuntimeActive && (
+              <span className="nx-text-success" title="Runtime is active">
                 <Cpu size={16} className="animate-pulse" />
               </span>
             )}
           </h3>
           <div className="nx-session-subtitle">
             <span>Project: {session.projectId || 'N/A'}</span>
+            {session.builderConfigurationName && (
+              <span style={{ marginLeft: '8px', opacity: 0.7 }}>
+                • Config: {session.builderConfigurationName}
+              </span>
+            )}
             {session.lifecyclePhase && (
               <span style={{ marginLeft: '8px', opacity: 0.7 }}>• {session.lifecyclePhase}</span>
             )}
@@ -71,9 +101,11 @@ export const SessionCard: React.FC<SessionCardProps> = ({
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <HealthDot health={session.runtimeHealth} />
-            <StatusChip status={session.status} />
+            <span className={`nx-chip ${statusClass}`}>{statusLabel}</span>
           </div>
-          <Badge variant="outline">{session.environment || session.lifecyclePhase || 'local'}</Badge>
+          <Badge variant="outline">
+            Runtime: {session.runtimeState ?? 'stopped'}
+          </Badge>
         </div>
       </div>
 
@@ -95,8 +127,12 @@ export const SessionCard: React.FC<SessionCardProps> = ({
           <div className="nx-session-metric">
             <span className="nx-session-metric-label">Runtime</span>
             <span className="nx-session-metric-value">
-              <Activity size={13} className={isActive ? 'nx-text-success' : 'nx-text-tertiary'} style={{ marginRight: '4px' }} />
-              {session.runtimeState || (isActive ? 'running' : 'stopped')}
+              <Activity
+                size={13}
+                className={isRuntimeActive ? 'nx-text-success' : 'nx-text-tertiary'}
+                style={{ marginRight: '4px' }}
+              />
+              {session.runtimeState}
             </span>
           </div>
         </div>
@@ -110,38 +146,55 @@ export const SessionCard: React.FC<SessionCardProps> = ({
 
       <div className="nx-session-footer">
         <div className="nx-session-actions">
-          {/* Resume / Pause */}
+          {/* Resume / Pause — controlled by runtimeState, not lifecycle status */}
           {!isTerminated && (
-            isActive ? (
-              <Button variant="secondary" size="sm" onClick={onPause} title="Pause session">
+            isRuntimeActive ? (
+              <Button variant="secondary" size="sm" onClick={onPause} title="Pause runtime">
                 <Square size={14} className="nx-text-warning" /> Pause
               </Button>
             ) : (
-              <Button variant="secondary" size="sm" onClick={onResume} title="Resume session">
+              <Button variant="secondary" size="sm" onClick={onResume} title="Resume runtime">
                 <Play size={14} className="nx-text-success" /> Resume
               </Button>
             )
           )}
 
-          {/* Logs */}
-          <Button variant="secondary" size="sm" title="View Logs" disabled>
+          {/* Logs — not yet implemented */}
+          <Button variant="secondary" size="sm" title="View Logs (coming soon)" disabled>
             <TerminalSquare size={14} />
           </Button>
 
           {/* Open Workspace */}
-          <Button variant="primary" size="sm" disabled title="Open workspace in IDE">
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => window.location.href = `/workspace/${session.id}`}
+            title="Open workspace"
+          >
             Workspace <ExternalLink size={14} style={{ marginLeft: '4px' }} />
           </Button>
 
-          {/* Terminate */}
+          {/* Terminate lifecycle */}
           {!isTerminated && (
-            <Button variant="secondary" size="sm" onClick={onTerminate} title="Terminate session" className="nx-text-danger">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={onTerminate}
+              title="Terminate session"
+              className="nx-text-danger"
+            >
               <XCircle size={14} />
             </Button>
           )}
 
-          {/* Delete */}
-          <Button variant="secondary" size="sm" onClick={onDelete} title="Delete session" className="nx-text-danger">
+          {/* Delete record */}
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={onDelete}
+            title="Delete session"
+            className="nx-text-danger"
+          >
             <Trash2 size={14} />
           </Button>
         </div>

@@ -13,6 +13,7 @@ const Projects = lazy(() => import('./features/projects').then(m => ({ default: 
 const ProjectDetail = lazy(() => import('./features/projects').then(m => ({ default: m.ProjectDetail })));
 const Templates = lazy(() => import('./features/templates').then(m => ({ default: m.Templates })));
 const Sessions = lazy(() => import('./features/sessions').then(m => ({ default: m.Sessions })));
+const MissionControlView = lazy(() => import('./features/workspace').then(m => ({ default: m.MissionControlView })));
 const WorkspaceView = lazy(() => import('./features/workspace').then(m => ({ default: m.WorkspaceView })));
 const Settings = lazy(() => import('./pages/Settings').then(m => ({ default: m.Settings })));
 const AIOperations = lazy(() => import('./pages/AIOperations'));
@@ -39,6 +40,7 @@ function App() {
                 <Route path={ROUTES.PRIVATE.PROJECT_DETAIL} element={<ProjectDetail />} />
                 <Route path={ROUTES.PRIVATE.TEMPLATES} element={<Templates />} />
                 <Route path={ROUTES.PRIVATE.SESSIONS} element={<Sessions />} />
+                <Route path={ROUTES.PRIVATE.MISSION_CONTROL} element={<MissionControlView />} />
                 <Route path={ROUTES.PRIVATE.WORKSPACE} element={<WorkspaceView />} />
                 <Route path={ROUTES.PRIVATE.SETTINGS} element={<Settings />} />
                 <Route path="/ai-operations" element={<AIOperations />} />

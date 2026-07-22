@@ -12,7 +12,7 @@ import {
 import { ProviderConfigDialog } from '../components/ui/ProviderConfigDialog';
 import {
   useRunningJobs, useFailedJobs, useJobQueue,
-  useTokenUsage, useProviders, useRetryJob, useModelStats,
+  useTokenUsage, useProviders, useRetryJob, useStartJob, useModelStats,
 } from '../hooks/queries/useAIOperations';
 
 export default function AIOperations() {
@@ -25,13 +25,14 @@ export default function AIOperations() {
   const { data: providersData, isLoading: providersLoading } = useProviders();
   const { data: modelStatsData, isLoading: modelStatsLoading } = useModelStats();
   const retryJob = useRetryJob();
+  const startJob = useStartJob();
 
   const runningJobs = runningData?.data || [];
   const failedJobs = failedData?.data || [];
   const queue = queueData?.data || [];
-  const tokenUsage = tokenData || { totalTokens: 0, estimatedCostUsd: 0 };
+  const tokenUsage = tokenData; // May be null if not tracked
   const providers = Array.isArray(providersData) ? providersData : [];
-  const modelStats = modelStatsData?.data || [];
+  const modelStats = modelStatsData?.data; // May be null
 
   const successRate = failedJobs.length > 0
     ? Math.max(0, 100 - (failedJobs.length / Math.max(failedJobs.length + runningJobs.length, 1)) * 100).toFixed(1)
@@ -54,11 +55,11 @@ export default function AIOperations() {
             <div className="nx-ai-ops-metric-content">
               <span className="nx-ai-ops-metric-label">Token Usage (24h)</span>
               <span className="nx-ai-ops-metric-value">
-                {tokenUsage.totalTokens > 1000000
+                {!tokenUsage ? 'Not Tracked' : tokenUsage.totalTokens > 1000000
                   ? `${(tokenUsage.totalTokens / 1000000).toFixed(1)}M`
                   : tokenUsage.totalTokens > 1000
                     ? `${(tokenUsage.totalTokens / 1000).toFixed(1)}K`
-                    : tokenUsage.totalTokens || '—'}
+                    : tokenUsage.totalTokens || '0'}
               </span>
             </div>
           </Card>
@@ -70,7 +71,7 @@ export default function AIOperations() {
             <div className="nx-ai-ops-metric-content">
               <span className="nx-ai-ops-metric-label">Estimated Cost (24h)</span>
               <span className="nx-ai-ops-metric-value">
-                ${(tokenUsage.estimatedCostUsd || 0).toFixed(4)}
+                {!tokenUsage ? 'Not Tracked' : `$${(tokenUsage.estimatedCostUsd || 0).toFixed(4)}`}
               </span>
             </div>
           </Card>
@@ -186,8 +187,18 @@ export default function AIOperations() {
                           <Badge variant="default">Queued</Badge>
                         </div>
                         <div>
-                          <Button variant="secondary" size="sm" title="Force Start">
-                            <Play size={14} />
+                          <Button 
+                            variant="secondary" 
+                            size="sm" 
+                            title="Force Start"
+                            onClick={() => startJob.mutate(job.id)}
+                            disabled={startJob.isPending}
+                          >
+                            {startJob.isPending && startJob.variables === job.id ? (
+                              <Loader size={14} className="nx-spin" />
+                            ) : (
+                              <Play size={14} />
+                            )}
                           </Button>
                         </div>
                       </div>
@@ -198,7 +209,7 @@ export default function AIOperations() {
             </Card>
 
             {/* Model Statistics */}
-            {modelStats.length > 0 && (
+            {modelStats ? (
               <Card className="nx-ai-ops-panel">
                 <div className="nx-ai-ops-panel-header">
                   <h3 className="nx-ai-ops-panel-title">
@@ -215,20 +226,26 @@ export default function AIOperations() {
                     <span>Tokens</span>
                     <span>Cost</span>
                   </div>
-                  {modelStats.map((stat: any) => (
-                    <div key={stat.model} className="nx-ai-ops-table-row">
-                      <span className="font-medium text-primary" style={{ fontSize: '13px' }}>{stat.model}</span>
-                      <span className="text-sm">{stat.total}</span>
-                      <span className="text-sm" style={{ color: stat.successRate >= 95 ? 'var(--success)' : 'var(--warning)' }}>
-                        {stat.successRate}%
-                      </span>
-                      <span className="text-sm">{stat.tokens > 1000 ? `${(stat.tokens / 1000).toFixed(1)}K` : stat.tokens}</span>
-                      <span className="text-sm">${stat.cost.toFixed(4)}</span>
+                  {modelStats.length === 0 ? (
+                    <div className="nx-empty-state nx-py-4">
+                      <span className="text-secondary opacity-70">No model usage data available.</span>
                     </div>
-                  ))}
+                  ) : (
+                    modelStats.map((stat: any) => (
+                      <div key={stat.model} className="nx-ai-ops-table-row">
+                        <span className="font-medium text-primary" style={{ fontSize: '13px' }}>{stat.model}</span>
+                        <span className="text-sm">{stat.total}</span>
+                        <span className="text-sm" style={{ color: stat.successRate >= 95 ? 'var(--success)' : 'var(--warning)' }}>
+                          {stat.successRate}%
+                        </span>
+                        <span className="text-sm">{stat.tokens > 1000 ? `${(stat.tokens / 1000).toFixed(1)}K` : stat.tokens}</span>
+                        <span className="text-sm">${stat.cost.toFixed(4)}</span>
+                      </div>
+                    ))
+                  )}
                 </div>
               </Card>
-            )}
+            ) : null}
           </div>
 
           <div className="nx-ai-ops-side">

@@ -1,25 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Play, Settings2 } from 'lucide-react';
 import type { Project } from '../../../types/project';
 import { StatusChip } from '../../../components/ui/StatusChip';
-import { sessionCommands } from '../../../commands/sessionCommands';
-import { workspaceCommands } from '../../../commands/workspaceCommands';
-import { useNavigate } from 'react-router-dom';
-import { ROUTES } from '../../../constants/routes';
+import { CreateSessionModal } from './CreateSessionModal';
 
 interface ProjectCardProps {
   project: Project;
 }
 
 export const ProjectCard: React.FC<ProjectCardProps> = ({ project }) => {
-  const navigate = useNavigate();
-
-  const handleOpenWorkspace = async () => {
-    // For now, auto-create a session and open it if there isn't one
-    const session = await sessionCommands.createSession(project.id, `Session for ${project.name}`);
-    await workspaceCommands.openWorkspace(session.id, project.id);
-    navigate(ROUTES.PRIVATE.WORKSPACE);
-  };
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   return (
     <div >
@@ -38,18 +28,23 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project }) => {
 
       <div >
         <button
-          onClick={handleOpenWorkspace}
-          
+          onClick={() => setIsModalOpen(true)}
         >
           <Play size={16} /> Open Workspace
         </button>
         <button 
-          
           title="Project Settings"
         >
           <Settings2 size={16} />
         </button>
       </div>
+
+      <CreateSessionModal 
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        projectId={project.id}
+        projectName={project.name}
+      />
     </div>
   );
 };

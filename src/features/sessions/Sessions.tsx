@@ -8,7 +8,15 @@ import { FilterPanel } from '../../components/ui/FilterPanel';
 import { Button } from '../../components/ui/Button';
 import { Plus, Activity, RefreshCw, AlertCircle } from 'lucide-react';
 import type { Session } from '../../types/session';
-import { useSessions, useResumeSession, usePauseSession, useTerminateSession, useDeleteSession, useCreateSession } from '../../hooks/queries/useSessions';
+import {
+  useSessions,
+  useResumeSession,
+  usePauseSession,
+  useTerminateSession,
+  useDeleteSession,
+  useCreateSession,
+  useBuilderConfigurations,
+} from '../../hooks/queries/useSessions';
 import toast from 'react-hot-toast';
 
 export const Sessions: React.FC = () => {
@@ -17,48 +25,54 @@ export const Sessions: React.FC = () => {
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState('');
   const [newProjectId, setNewProjectId] = useState('');
+  const [selectedConfigId, setSelectedConfigId] = useState('');
 
   const { data, isLoading, error, refetch, isFetching } = useSessions({
     search: search || undefined,
     status: activeFilter || undefined,
   });
 
-  const resumeSession = useResumeSession();
-  const pauseSession = usePauseSession();
+  const { data: configData, isLoading: configsLoading } = useBuilderConfigurations();
+  const configurations = configData?.data ?? [];
+
+  const resumeSession    = useResumeSession();
+  const pauseSession     = usePauseSession();
   const terminateSession = useTerminateSession();
-  const deleteSession = useDeleteSession();
-  const createSession = useCreateSession();
+  const deleteSession    = useDeleteSession();
+  const createSession    = useCreateSession();
 
   const sessions: Session[] = data?.data || [];
 
   const handleCreate = async () => {
     if (!newName.trim()) return;
+    if (!selectedConfigId) {
+      toast.error('Please select a Builder Configuration.');
+      return;
+    }
     try {
-      await createSession.mutateAsync({ projectId: newProjectId, name: newName });
+      await createSession.mutateAsync({
+        name: newName,
+        projectId: newProjectId,
+        builderConfigurationId: selectedConfigId,
+      });
       toast.success('Session created');
       setShowCreate(false);
       setNewName('');
       setNewProjectId('');
-    } catch {
-      toast.error('Failed to create session');
+      setSelectedConfigId('');
+    } catch (err: any) {
+      const detail = err?.response?.data?.detail;
+      toast.error(typeof detail === 'string' ? detail : 'Failed to create session');
     }
   };
 
   const handleAction = async (action: string, id: string) => {
     try {
-      if (action === 'resume') {
-        await resumeSession.mutateAsync(id);
-        toast.success('Session resumed');
-      } else if (action === 'pause') {
-        await pauseSession.mutateAsync(id);
-        toast.success('Session paused');
-      } else if (action === 'terminate') {
-        await terminateSession.mutateAsync(id);
-        toast.success('Session terminated');
-      } else if (action === 'delete') {
-        await deleteSession.mutateAsync(id);
-        toast.success('Session deleted');
-      }
+      if      (action === 'resume')    await resumeSession.mutateAsync(id);
+      else if (action === 'pause')     await pauseSession.mutateAsync(id);
+      else if (action === 'terminate') await terminateSession.mutateAsync(id);
+      else if (action === 'delete')    await deleteSession.mutateAsync(id);
+      toast.success(`Session ${action}d`);
     } catch {
       toast.error(`Failed to ${action} session`);
     }
@@ -115,10 +129,35 @@ export const Sessions: React.FC = () => {
                   <label className="nx-form-label">Project / Context</label>
                   <input
                     className="nx-input"
-                    placeholder="Project name or ID"
+                    placeholder="Project name or reference"
                     value={newProjectId}
                     onChange={e => setNewProjectId(e.target.value)}
                   />
+                </div>
+                <div className="nx-form-group">
+                  <label className="nx-form-label">Builder Configuration *</label>
+                  {configsLoading ? (
+                    <p className="nx-text-secondary" style={{ fontSize: '13px' }}>
+                      Loading configurations…
+                    </p>
+                  ) : configurations.length === 0 ? (
+                    <p className="nx-text-danger" style={{ fontSize: '13px' }}>
+                      No Builder Configurations available. Create one in Odoo first.
+                    </p>
+                  ) : (
+                    <select
+                      className="nx-input"
+                      value={selectedConfigId}
+                      onChange={e => setSelectedConfigId(e.target.value)}
+                    >
+                      <option value="">— select a configuration —</option>
+                      {configurations.map(cfg => (
+                        <option key={cfg.id} value={cfg.id}>
+                          {cfg.name} ({cfg.environment} · v{cfg.semanticVersion})
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
               </div>
               <div className="nx-dialog-footer nx-flex-between">
@@ -126,7 +165,7 @@ export const Sessions: React.FC = () => {
                 <Button
                   variant="primary"
                   onClick={handleCreate}
-                  disabled={!newName.trim() || createSession.isPending}
+                  disabled={!newName.trim() || !selectedConfigId || createSession.isPending}
                 >
                   {createSession.isPending ? <RefreshCw size={16} className="nx-spin nx-mr-2" /> : null}
                   Create Session
@@ -143,8 +182,8 @@ export const Sessions: React.FC = () => {
               activeFilter={activeFilter}
               onFilterChange={setActiveFilter}
               options={[
-                { label: 'Active', value: 'active' },
-                { label: 'Idle', value: 'idle' },
+                { label: 'Active',     value: 'active' },
+                { label: 'Idle',       value: 'idle' },
                 { label: 'Terminated', value: 'terminated' },
               ]}
             />

@@ -1,11 +1,19 @@
 from fastapi import APIRouter, HTTPException, Query, Depends, Body
-from typing import Optional
+from typing import Optional, Dict, Any
+from pydantic import BaseModel
 from adapters.project_adapter import ProjectAdapter
 from adapters.session_adapter import SessionAdapter
 from adapters.template_adapter import TemplateAdapter
 from adapters.provider_adapter import ProviderAdapter
 from adapters.ai_operations_adapter import AIOperationsAdapter
 from adapters.dashboard_adapter import DashboardAdapter
+from adapters.builder_configuration_adapter import BuilderConfigurationAdapter
+from adapters.workspace_file_adapter import WorkspaceFileAdapter
+from adapters.preview_adapter import PreviewAdapter
+from adapters.git_adapter import GitAdapter
+from adapters.assistant_adapter import AssistantAdapter
+from adapters.planner_adapter import PlannerAdapter
+from adapters.execution_adapter import ExecutionAdapter
 from adapters.odoo_client import get_odoo_client
 from security.auth import get_current_user, create_access_token
 
@@ -18,6 +26,10 @@ template_adapter = TemplateAdapter()
 provider_adapter = ProviderAdapter()
 ai_adapter = AIOperationsAdapter()
 dashboard_adapter = DashboardAdapter()
+builder_config_adapter = BuilderConfigurationAdapter()
+workspace_file_adapter = WorkspaceFileAdapter()
+preview_adapter = PreviewAdapter()
+git_adapter = GitAdapter()
 
 # ─── Auth ───────────────────────────────────────────────────────────────
 
@@ -25,31 +37,54 @@ dashboard_adapter = DashboardAdapter()
 def login(data: dict = Body(...)):
     username = data.get("username", "")
     password = data.get("password", "")
-    # Validate against Odoo
-    client = get_odoo_client()
-    if not client.is_connected():
-        raise HTTPException(status_code=503, detail="Odoo not reachable")
-    token = create_access_token({"sub": username, "role": "admin"})
+    if not username or not password:
+        raise HTTPException(status_code=422, detail="username and password are required")
+
+    # Authenticate the user credentials directly against Odoo
+    import xmlrpc.client as _xmlrpc
+    from config.settings import settings
+    try:
+        common = _xmlrpc.ServerProxy(f'{settings.ODOO_URL}/xmlrpc/2/common')
+        uid = common.authenticate(settings.ODOO_DB, username, password, {})
+        if not uid:
+            raise HTTPException(status_code=401, detail="Invalid username or password")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=503, detail=f"Odoo authentication failed: {str(e)}")
+
+    token = create_access_token({"sub": username, "uid": uid, "role": "admin"})
     return {"access_token": token, "token_type": "bearer", "username": username}
 
 @router.get("/auth/me")
 def get_me(current_user: dict = Depends(get_current_user)):
     return current_user
 
+
 # ─── Health ─────────────────────────────────────────────────────────────
 
 @router.get("/health")
 def health():
+    from utils.cache import dashboard_cache
     client = get_odoo_client()
+    
     return {
         "api": "ok",
         "odoo": "connected" if client.is_connected() else "disconnected",
+        "xmlrpc_latency_ms": getattr(client, "latency_ms", 0.0),
+        "cache": dashboard_cache.get_stats(),
         "version": "1.0.0",
     }
 
 @router.get("/dashboard/health")
 def system_health():
     return dashboard_adapter.get_system_health()
+
+@router.get("/config/odoo-settings-url")
+def get_odoo_settings_url():
+    from config.settings import settings
+    # The action ID 32 is standard but might vary. We will just link to res.config.settings generally
+    return {"url": f"{settings.ODOO_URL}/web#action=32&model=res.config.settings&view_type=form"}
 
 # ─── Dashboard ──────────────────────────────────────────────────────────
 
@@ -117,7 +152,31 @@ def get_template(template_type: str, template_id: int):
         raise HTTPException(status_code=404, detail="Template not found")
     return template
 
+# ─── Builder Configurations ────────────────────────────────────────────
+
+@router.get("/builder-configurations")
+def list_builder_configurations(status: Optional[str] = Query(None)):
+    """Return available builder configurations for selection during session creation."""
+    try:
+        return {"data": builder_config_adapter.get_all(status=status)}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/builder-configurations/{config_id}")
+def get_builder_configuration(config_id: int):
+    cfg = builder_config_adapter.get_by_id(config_id)
+    if not cfg:
+        raise HTTPException(status_code=404, detail="Builder Configuration not found")
+    return cfg
+
 # ─── Sessions ───────────────────────────────────────────────────────────
+
+@router.post("/sessions")
+def create_session(data: dict = Body(...)):
+    try:
+        return session_adapter.create_session(data)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/sessions")
 def get_sessions(
@@ -136,12 +195,155 @@ def get_session(session_id: int):
         raise HTTPException(status_code=404, detail="Session not found")
     return s
 
+@router.get("/sessions/{session_id}/files")
+def get_session_files(session_id: int):
+    return workspace_file_adapter.get_file_tree(session_id)
+
+@router.get("/sessions/{session_id}/files/content")
+def get_session_file_content(session_id: int, path: str = Query(...)):
+    return workspace_file_adapter.get_file_content(session_id, path)
+
+@router.put("/sessions/{session_id}/files/content")
+def update_session_file_content(session_id: int, data: dict = Body(...)):
+    path = data.get('path')
+    content = data.get('content', '')
+    if not path:
+        raise HTTPException(status_code=400, detail="Path is required")
+    return workspace_file_adapter.save_file(session_id, path, content)
+
+@router.post("/sessions/{session_id}/files")
+def create_session_node(session_id: int, data: dict = Body(...)):
+    path = data.get('path')
+    is_folder = data.get('is_folder', False)
+    if not path:
+        raise HTTPException(status_code=400, detail="Path is required")
+    return workspace_file_adapter.create_node(session_id, path, is_folder)
+
+@router.patch("/sessions/{session_id}/files")
+def rename_session_node(session_id: int, data: dict = Body(...)):
+    old_path = data.get('old_path')
+    new_path = data.get('new_path')
+    if not old_path or not new_path:
+        raise HTTPException(status_code=400, detail="old_path and new_path are required")
+    return workspace_file_adapter.rename_node(session_id, old_path, new_path)
+
+class GitRestoreRequest(BaseModel):
+    path: str
+
+class AssistantExecuteRequest(BaseModel):
+    intent: str
+    prompt: str
+    context: Optional[Dict[str, Any]] = None
+
+class AssistantApproveRequest(BaseModel):
+    file_path: str
+    content: str
+
+class PlannerStartRequest(BaseModel):
+    requirements: Dict[str, Any]
+
+@router.delete("/sessions/{session_id}/files")
+def delete_session_node(session_id: int, path: str = Query(...)):
+    if not path:
+        raise HTTPException(status_code=400, detail="Path is required")
+    return workspace_file_adapter.delete_node(session_id, path)
+
+# ─── Git Integration ──────────────────────────────────────────────────
+
+@router.get("/sessions/{session_id}/git/status")
+def get_git_status(session_id: int):
+    return git_adapter.get_status(session_id)
+
+@router.post("/sessions/{session_id}/git/init")
+def init_git_repo(session_id: int):
+    return git_adapter.init_repo(session_id)
+
+@router.post("/sessions/{session_id}/git/commit")
+def git_commit(session_id: int, data: dict = Body(...)):
+    message = data.get('message')
+    if not message:
+        raise HTTPException(status_code=400, detail="Commit message is required")
+    files_to_stage = data.get('files_to_stage', None)
+    return git_adapter.commit(session_id, message, files_to_stage)
+
+@router.get("/sessions/{session_id}/git/history")
+def get_git_history(session_id: int):
+    return git_adapter.get_history(session_id)
+
+@router.get("/sessions/{session_id}/git/branches")
+def get_git_branches(session_id: int):
+    return git_adapter.get_branches(session_id)
+
+@router.post("/sessions/{session_id}/git/branches")
+def create_git_branch(session_id: int, data: dict = Body(...)):
+    branch_name = data.get('name')
+    if not branch_name:
+        raise HTTPException(status_code=400, detail="Branch name is required")
+    return git_adapter.create_branch(session_id, branch_name)
+
+@router.delete("/sessions/{session_id}/git/branches/{branch_name}")
+def delete_git_branch(session_id: int, branch_name: str):
+    return git_adapter.delete_branch(session_id, branch_name)
+
+@router.post("/sessions/{session_id}/git/checkout")
+def checkout_git_branch(session_id: int, data: dict = Body(...)):
+    branch_name = data.get('name')
+    if not branch_name:
+        raise HTTPException(status_code=400, detail="Branch name is required")
+    return git_adapter.checkout_branch(session_id, branch_name)
+
+@router.post("/sessions/{session_id}/git/restore")
+def restore_git_file(session_id: int, data: dict = Body(...)):
+    path = data.get('path')
+    if not path:
+        raise HTTPException(status_code=400, detail="Path is required")
+    return git_adapter.restore_file(session_id, path)
+
+# ─── Assistant Integration ──────────────────────────────────────────────
+
+assistant_adapter = AssistantAdapter()
+
+@router.post("/sessions/{session_id}/assistant/execute")
+def assistant_execute(session_id: int, request: AssistantExecuteRequest):
+    return assistant_adapter.execute(session_id, request.intent, request.prompt, request.context)
+
+@router.post("/sessions/{session_id}/assistant/approve")
+def assistant_approve(session_id: int, request: AssistantApproveRequest):
+    return assistant_adapter.approve_patch(session_id, request.file_path, request.content)
+
+# ─── Planner Integration ────────────────────────────────────────────────
+
+planner_adapter = PlannerAdapter()
+
+@router.post("/sessions/{session_id}/planner/start")
+def start_planner(session_id: int, request: PlannerStartRequest):
+    return planner_adapter.start_planning(session_id, request.requirements)
+
+@router.get("/sessions/{session_id}/planner/status")
+def get_planner_status(session_id: int):
+    return planner_adapter.get_plan_status(session_id)
+
+# ─── Execution Engine Integration ───────────────────────────────────────
+
+execution_adapter = ExecutionAdapter()
+
+@router.post("/sessions/{session_id}/execution/start")
+def start_execution(session_id: int):
+    return execution_adapter.start_execution(session_id)
+
+@router.get("/sessions/{session_id}/preview")
+def get_session_preview(session_id: int):
+    return preview_adapter.get_preview_status(session_id)
+
 @router.post("/sessions")
 def create_session(data: dict = Body(...)):
     try:
         return session_adapter.create_session(data)
+    except HTTPException:
+        raise  # Let 422/400 from adapter propagate as-is
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
 
 @router.post("/sessions/{session_id}/resume")
 def resume_session(session_id: int):
@@ -192,15 +394,10 @@ def list_providers():
 
 @router.get("/providers/{provider_id}")
 def get_provider(provider_id: str):
-    return provider_adapter.get_provider(provider_id)
-
-@router.post("/providers/{provider_id}")
-def save_provider(provider_id: str, data: dict = Body(...)):
-    try:
-        provider_adapter.save_provider(provider_id, data)
-        return {"status": "success", "provider": provider_adapter.get_provider(provider_id)}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    data = provider_adapter.get_provider(provider_id)
+    if not data:
+        raise HTTPException(status_code=404, detail="Provider not found")
+    return data
 
 @router.post("/providers/{provider_id}/test")
 def test_provider(provider_id: str):
@@ -238,3 +435,17 @@ def retry_job(job_id: int):
     if success:
         return {"status": "success"}
     raise HTTPException(status_code=500, detail="Retry failed")
+
+from fastapi import BackgroundTasks
+
+def _execute_job_in_background(job_id: int):
+    client = get_odoo_client()
+    try:
+        client.call('nexora.generation_job', 'action_start_generation', [[job_id]])
+    except Exception as e:
+        print(f"Background execution failed for job {job_id}: {e}")
+
+@router.post("/ai/jobs/{job_id}/start")
+def start_job(job_id: int, background_tasks: BackgroundTasks):
+    background_tasks.add_task(_execute_job_in_background, job_id)
+    return {"status": "success"}

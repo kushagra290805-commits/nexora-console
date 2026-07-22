@@ -1,93 +1,110 @@
 from typing import Dict, Any
 from .odoo_client import get_odoo_client
-from .project_adapter import ProjectAdapter
-from .session_adapter import SessionAdapter
-
+from utils.cache import dashboard_cache
 
 class DashboardAdapter:
     """Aggregate adapter for dashboard data — combines project, session, and system health."""
 
     def get_dashboard_stats(self) -> Dict[str, Any]:
+        cache_key = "dashboard_stats"
+        cached = dashboard_cache.get(cache_key)
+        if cached:
+            return cached
+
         client = get_odoo_client()
         if not client.is_connected():
             return {
-                'activeProjects': 0,
-                'totalTemplates': 0,
-                'activeSessions': 0,
-                'cpuUsage': 0,
-                'odooConnected': False,
+                'activeProjects': 0, 'totalTemplates': 0, 'activeSessions': 0, 'pendingReviews': 0,
+                'cpuUsage': 0, 'odooConnected': False,
             }
 
-        try:
-            # Count active projects
-            active_projects = client.count('nexora.project', [['status', 'not in', ['archived', 'cancelled']]])
-        except Exception:
-            active_projects = 0
+        import concurrent.futures
 
-        try:
-            # Count total templates
-            fe_count = client.count('nexora.template_frontend', [])
-            be_count = client.count('nexora.template_backend', [])
-            total_templates = fe_count + be_count
-        except Exception:
-            total_templates = 0
+        def get_active_projects():
+            try: return client.count('nexora.project', [['status', 'not in', ['archived', 'cancelled']]])
+            except: return 0
 
-        try:
-            # Count active sessions
-            active_sessions = client.count(
-                'nexora.builder_session',
-                [['status', 'in', ['active', 'running']]]
-            )
-        except Exception:
-            active_sessions = 0
+        def get_templates():
+            try: return client.count('nexora.template_frontend', []) + client.count('nexora.template_backend', [])
+            except: return 0
 
-        try:
-            # Pending reviews
-            pending_reviews = client.count('nexora.project', [['status', '=', 'review']])
-        except Exception:
-            pending_reviews = 0
+        def get_active_sessions():
+            try: return client.count('nexora.builder_session', [['status', 'in', ['active', 'running']]])
+            except: return 0
 
-        return {
+        def get_pending_reviews():
+            try: return client.count('nexora.project', [['status', '=', 'review']])
+            except: return 0
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
+            fut_proj = executor.submit(get_active_projects)
+            fut_temp = executor.submit(get_templates)
+            fut_sess = executor.submit(get_active_sessions)
+            fut_rev = executor.submit(get_pending_reviews)
+
+            active_projects = fut_proj.result()
+            total_templates = fut_temp.result()
+            active_sessions = fut_sess.result()
+            pending_reviews = fut_rev.result()
+
+        result = {
             'activeProjects': active_projects,
             'totalTemplates': total_templates,
             'activeSessions': active_sessions,
-            'pendingReviews': pending_reviews,
-            'cpuUsage': 0,
+            'cpuUsage': None,
             'odooConnected': True,
         }
+        
+        dashboard_cache.set(cache_key, result)
+        return result
 
     def get_recent_activity(self, limit: int = 10) -> list:
+        cache_key = f"recent_activity_{limit}"
+        cached = dashboard_cache.get(cache_key)
+        if cached:
+            return cached
+
         client = get_odoo_client()
         if not client.is_connected():
             return []
-        try:
-            project_adapter = ProjectAdapter()
-            session_adapter = SessionAdapter()
+            
+        import concurrent.futures
+        
+        def get_projects():
+            try: return client.search_read('nexora.project', [], fields=['name', 'status', 'write_date'], limit=5, order='write_date desc')
+            except: return []
+            
+        def get_sessions():
+            try: return client.search_read('nexora.builder_session', [], fields=['name', 'status', 'write_date'], limit=5, order='write_date desc')
+            except: return []
 
-            projects_data = project_adapter.get_all_projects()
-            sessions_data = session_adapter.get_all_sessions()
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
+            fut_proj = executor.submit(get_projects)
+            fut_sess = executor.submit(get_sessions)
+            projects = fut_proj.result()
+            sessions = fut_sess.result()
 
-            events = []
-            for p in projects_data.get('data', [])[:5]:
-                events.append({
-                    'type': 'PROJECT_UPDATE',
-                    'title': f"Project: {p['name']}",
-                    'status': p.get('status', 'unknown'),
-                    'timestamp': p.get('updatedAt', ''),
-                })
-            for s in sessions_data.get('data', [])[:5]:
-                events.append({
-                    'type': 'SESSION_UPDATE',
-                    'title': f"Session: {s['name']}",
-                    'status': s.get('status', 'unknown'),
-                    'timestamp': s.get('updatedAt', ''),
-                })
+        events = []
+        for p in projects:
+            events.append({
+                'type': 'PROJECT_UPDATE',
+                'title': f"Project: {p.get('name', 'Unknown')}",
+                'status': p.get('status', 'unknown'),
+                'timestamp': str(p.get('write_date', '')),
+            })
+        for s in sessions:
+            events.append({
+                'type': 'SESSION_UPDATE',
+                'title': f"Session: {s.get('name', 'Unknown')}",
+                'status': s.get('status', 'unknown'),
+                'timestamp': str(s.get('write_date', '')),
+            })
 
-            # Sort by timestamp desc
-            events.sort(key=lambda e: e.get('timestamp', ''), reverse=True)
-            return events[:limit]
-        except Exception:
-            return []
+        events.sort(key=lambda e: e.get('timestamp', ''), reverse=True)
+        result = events[:limit]
+        
+        dashboard_cache.set(cache_key, result)
+        return result
 
     def get_system_health(self) -> Dict[str, Any]:
         client = get_odoo_client()

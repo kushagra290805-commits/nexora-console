@@ -45,7 +45,6 @@ export const AppLayout = () => {
     { label: 'Projects', to: ROUTES.PRIVATE.PROJECTS, icon: Briefcase },
     { label: 'Templates', to: ROUTES.PRIVATE.TEMPLATES, icon: LayoutTemplate },
     { label: 'Sessions', to: ROUTES.PRIVATE.SESSIONS, icon: Activity },
-    { label: 'Workspace', to: ROUTES.PRIVATE.WORKSPACE, icon: Code2 },
     { label: 'AI Operations', to: '/ai-operations', icon: Cpu },
     { label: 'Settings', to: ROUTES.PRIVATE.SETTINGS, icon: SettingsIcon },
   ];

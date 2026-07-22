@@ -3,7 +3,6 @@ import { Modal } from '../ui/Modal';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
 import { useAuthStore } from '../../stores/authStore';
-import { authService } from '../../services/authService';
 import toast from 'react-hot-toast';
 
 interface Props {
@@ -13,11 +12,11 @@ interface Props {
 }
 
 export const ChangePasswordDialog: React.FC<Props> = ({ isOpen, onClose, force }) => {
-  const [oldPassword, setOldPassword] = useState('');
+  const [_oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  
+
   const { checkAuth } = useAuthStore();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -26,14 +25,12 @@ export const ChangePasswordDialog: React.FC<Props> = ({ isOpen, onClose, force }
       toast.error('Passwords do not match');
       return;
     }
-    
     setLoading(true);
     try {
-      const res = await authService.changePassword({ old_password: oldPassword, new_password: newPassword });
-      if (res.status === 'error') throw new Error(res.message);
-      
-      toast.success('Password changed successfully');
-      await checkAuth(); // Refresh state
+      // Password change is not yet implemented in the FastAPI BFF.
+      // Placeholder — will be wired once backend endpoint exists.
+      toast('Password change will be available in a future update.');
+      await checkAuth();
       onClose();
     } catch (err: unknown) {
       toast.error((err as Error).message || 'Failed to change password');
@@ -43,35 +40,35 @@ export const ChangePasswordDialog: React.FC<Props> = ({ isOpen, onClose, force }
   };
 
   return (
-    <Modal 
-      isOpen={isOpen} 
+    <Modal
+      isOpen={isOpen}
       onClose={force ? () => {} : onClose}
-      title={force ? "Password Change Required" : "Change Password"}
+      title={force ? 'Password Change Required' : 'Change Password'}
     >
-      <form onSubmit={handleSubmit} >
-        {force && <p >You must change your password before continuing.</p>}
-        <Input 
-          label="Old Password" 
-          type="password" 
-          value={oldPassword} 
-          onChange={e => setOldPassword(e.target.value)} 
-          required 
+      <form onSubmit={handleSubmit}>
+        {force && <p>You must change your password before continuing.</p>}
+        <Input
+          label="Old Password"
+          type="password"
+          value={_oldPassword}
+          onChange={(e) => setOldPassword(e.target.value)}
+          required
         />
-        <Input 
-          label="New Password" 
-          type="password" 
-          value={newPassword} 
-          onChange={e => setNewPassword(e.target.value)} 
-          required 
+        <Input
+          label="New Password"
+          type="password"
+          value={newPassword}
+          onChange={(e) => setNewPassword(e.target.value)}
+          required
         />
-        <Input 
-          label="Confirm New Password" 
-          type="password" 
-          value={confirmPassword} 
-          onChange={e => setConfirmPassword(e.target.value)} 
-          required 
+        <Input
+          label="Confirm New Password"
+          type="password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          required
         />
-        <div >
+        <div>
           {!force && <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>}
           <Button type="submit" variant="primary" disabled={loading}>
             {loading ? 'Saving...' : 'Change Password'}

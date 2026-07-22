@@ -1,1 +1,3 @@
-export { WorkspaceView } from './WorkspaceView';
+export * from './MissionControlView';
+export * from './WorkspaceView';
+export * from './BuilderWorkspace';

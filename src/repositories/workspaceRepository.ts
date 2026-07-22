@@ -1,32 +1,106 @@
-import type { Workspace } from '../types/workspace';
-import { mockWorkspaceProvider } from '../mocks/workspace';
-import { builderWorkspaceService } from '../services/builderWorkspaceService';
+import { apiClient } from '../api/client';
 
-const USE_MOCKS = true;
+export type WorkspaceState = 'AVAILABLE' | 'FEATURE_UNAVAILABLE' | 'NOT_FOUND' | 'NETWORK_ERROR' | 'PERMISSION_DENIED';
+
+export interface WorkspaceNode {
+  id: string;
+  name: string;
+  type: 'file' | 'folder';
+  path: string;
+  size: number;
+  modifiedAt: number;
+  children?: WorkspaceNode[];
+}
+
+export interface WorkspaceFile {
+  path: string;
+  content: string;
+  size: number;
+  readonly: boolean;
+}
+
+export interface PreviewStatus {
+  previewUrl: string | null;
+  status: string;
+  health: string;
+}
+
+export class WorkspaceError extends Error {
+  constructor(public state: WorkspaceState, message: string) {
+    super(message);
+    this.name = 'WorkspaceError';
+  }
+}
+
+export const mapErrorState = (err: any): WorkspaceState => {
+  if (err.response) {
+    switch (err.response.status) {
+      case 404: return 'NOT_FOUND';
+      case 403: return 'PERMISSION_DENIED';
+      case 501: return 'FEATURE_UNAVAILABLE';
+      default: return 'NETWORK_ERROR';
+    }
+  }
+  return 'NETWORK_ERROR';
+};
 
 export const workspaceRepository = {
-  openWorkspace: async (sessionId: string, projectId: string): Promise<Workspace> => {
-    if (USE_MOCKS) return mockWorkspaceProvider.openWorkspace(sessionId, projectId);
-    return builderWorkspaceService.openWorkspace(sessionId).then((r) => r.data!);
+  getFileTree: async (sessionId: string): Promise<WorkspaceNode[]> => {
+    try {
+      const res = await apiClient.get(`/sessions/${sessionId}/files`);
+      return res.data;
+    } catch (err: any) {
+      throw new WorkspaceError(mapErrorState(err), err.response?.data?.detail || err.message);
+    }
+  },
+  
+  getFileContent: async (sessionId: string, path: string): Promise<WorkspaceFile> => {
+    try {
+      const res = await apiClient.get(`/sessions/${sessionId}/files/content`, { params: { path } });
+      return res.data;
+    } catch (err: any) {
+      throw new WorkspaceError(mapErrorState(err), err.response?.data?.detail || err.message);
+    }
   },
 
-  closeWorkspace: async (workspaceId: string): Promise<void> => {
-    if (USE_MOCKS) return mockWorkspaceProvider.closeWorkspace(workspaceId);
-    return builderWorkspaceService.closeWorkspace(workspaceId).then(() => {});
+  saveFile: async (sessionId: string, path: string, content: string): Promise<void> => {
+    try {
+      await apiClient.put(`/sessions/${sessionId}/files/content`, { path, content });
+    } catch (err: any) {
+      throw new WorkspaceError(mapErrorState(err), err.response?.data?.detail || err.message);
+    }
   },
 
-  restoreWorkspace: async (workspaceId: string): Promise<Workspace> => {
-    if (USE_MOCKS) return mockWorkspaceProvider.restoreWorkspace(workspaceId);
-    return builderWorkspaceService.restoreWorkspace(workspaceId).then((r) => r.data!);
+  createNode: async (sessionId: string, path: string, isFolder: boolean = false): Promise<void> => {
+    try {
+      await apiClient.post(`/sessions/${sessionId}/files`, { path, is_folder: isFolder });
+    } catch (err: any) {
+      throw new WorkspaceError(mapErrorState(err), err.response?.data?.detail || err.message);
+    }
   },
 
-  synchronizeWorkspace: async (workspaceId: string, payload: Record<string, unknown>): Promise<void> => {
-    if (USE_MOCKS) return mockWorkspaceProvider.synchronizeWorkspace(workspaceId, payload);
-    return builderWorkspaceService.synchronizeWorkspace(workspaceId, payload).then(() => {});
+  renameNode: async (sessionId: string, oldPath: string, newPath: string): Promise<void> => {
+    try {
+      await apiClient.patch(`/sessions/${sessionId}/files`, { old_path: oldPath, new_path: newPath });
+    } catch (err: any) {
+      throw new WorkspaceError(mapErrorState(err), err.response?.data?.detail || err.message);
+    }
   },
 
-  launchPreview: async (workspaceId: string): Promise<{ url: string }> => {
-    if (USE_MOCKS) return mockWorkspaceProvider.launchPreview(workspaceId);
-    return builderWorkspaceService.launchPreview(workspaceId).then((r) => r.data!);
+  deleteNode: async (sessionId: string, path: string): Promise<void> => {
+    try {
+      await apiClient.delete(`/sessions/${sessionId}/files`, { params: { path } });
+    } catch (err: any) {
+      throw new WorkspaceError(mapErrorState(err), err.response?.data?.detail || err.message);
+    }
   },
+
+  getPreviewStatus: async (sessionId: string): Promise<PreviewStatus> => {
+    try {
+      const res = await apiClient.get(`/sessions/${sessionId}/preview`);
+      return res.data;
+    } catch (err: any) {
+      throw new WorkspaceError(mapErrorState(err), err.response?.data?.detail || err.message);
+    }
+  }
 };

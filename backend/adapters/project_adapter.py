@@ -4,15 +4,15 @@ from .odoo_client import get_odoo_client
 
 class ProjectAdapter:
     MODEL = 'nexora.project'
-    FIELDS = ['id', 'name', 'status', 'partner_id', 'create_date', 'write_date', 'description']
-    DETAIL_FIELDS = ['id', 'name', 'status', 'partner_id', 'create_date', 'write_date', 'description', 'request_ids']
+    FIELDS = ['id', 'name', 'status', 'partner_id', 'create_date', 'write_date']
+    DETAIL_FIELDS = ['id', 'name', 'status', 'partner_id', 'create_date', 'write_date']
 
     def _to_dto(self, record: Dict[str, Any]) -> Dict[str, Any]:
         partner = record.get('partner_id')
         return {
             'id': str(record['id']),
             'name': record.get('name', ''),
-            'description': record.get('description', ''),
+            'description': '',
             'status': record.get('status', 'draft'),
             'client': partner[1] if isinstance(partner, (list, tuple)) and len(partner) > 1 else 'N/A',
             'clientId': partner[0] if isinstance(partner, (list, tuple)) else None,
@@ -42,7 +42,6 @@ class ProjectAdapter:
         client = get_odoo_client()
         vals = {
             'name': data.get('name', 'New Project'),
-            'description': data.get('description', ''),
         }
         if data.get('status'):
             vals['status'] = data['status']
@@ -52,7 +51,7 @@ class ProjectAdapter:
     def update_project(self, project_id: int, data: Dict[str, Any]) -> bool:
         client = get_odoo_client()
         vals = {}
-        for key in ['name', 'description', 'status']:
+        for key in ['name', 'status']:
             if key in data:
                 vals[key] = data[key]
         return client.write(self.MODEL, [project_id], vals)

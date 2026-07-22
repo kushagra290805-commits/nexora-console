@@ -8,7 +8,8 @@ export const ROUTES = {
     PROJECT_DETAIL: '/projects/:id',
     TEMPLATES: '/templates',
     SESSIONS: '/sessions',
-    WORKSPACE: '/workspace',
+    MISSION_CONTROL: '/workspace',
+    WORKSPACE: '/workspace/:sessionId',
     SETTINGS: '/settings',
   },
 } as const;

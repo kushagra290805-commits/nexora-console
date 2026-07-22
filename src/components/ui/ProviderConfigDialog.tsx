@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from './Button';
-import { X, CheckCircle, AlertCircle, RefreshCw, Eye, EyeOff, Shield } from 'lucide-react';
-import { useGetProvider, useSaveProvider, useTestProvider } from '../../hooks/queries/useAIOperations';
+import { X, CheckCircle, AlertCircle, RefreshCw, Shield, ExternalLink } from 'lucide-react';
+import { useGetProvider, useTestProvider, useOdooSettingsUrl } from '../../hooks/queries/useAIOperations';
 import toast from 'react-hot-toast';
 
 interface ProviderConfigDialogProps {
@@ -31,26 +31,17 @@ const PROVIDER_META: Record<string, { name: string; fields: string[]; modelOptio
 };
 
 export const ProviderConfigDialog: React.FC<ProviderConfigDialogProps> = ({ providerId, isOpen, onClose }) => {
-  const [apiKey, setApiKey] = useState('');
-  const [defaultModel, setDefaultModel] = useState('');
-  const [fallbackModel, setFallbackModel] = useState('');
-  const [baseUrl, setBaseUrl] = useState('');
-  const [showKey, setShowKey] = useState(false);
   const [testResult, setTestResult] = useState<'success' | 'error' | null>(null);
   const [testDetails, setTestDetails] = useState<string>('');
 
   const { data: providerData, isLoading } = useGetProvider(providerId || '');
-  const saveProvider = useSaveProvider();
+  const { data: settingsUrlData } = useOdooSettingsUrl();
   const testProvider = useTestProvider();
 
   const meta = PROVIDER_META[providerId || ''];
 
   useEffect(() => {
     if (providerData && isOpen) {
-      setApiKey(providerData.api_key || '');
-      setDefaultModel(providerData.default_model || '');
-      setFallbackModel(providerData.fallback_model || '');
-      setBaseUrl(providerData.base_url || '');
       setTestResult(null);
       setTestDetails('');
     }
@@ -58,26 +49,8 @@ export const ProviderConfigDialog: React.FC<ProviderConfigDialogProps> = ({ prov
 
   if (!isOpen || !providerId || !meta) return null;
 
-  const handleSave = async () => {
-    try {
-      await saveProvider.mutateAsync({
-        providerId,
-        data: { api_key: apiKey, default_model: defaultModel, fallback_model: fallbackModel, base_url: baseUrl },
-      });
-      toast.success(`${meta.name} configuration saved securely`);
-      onClose();
-    } catch {
-      toast.error('Failed to save configuration');
-    }
-  };
-
   const handleTest = async () => {
-    // Save first with latest key
     try {
-      await saveProvider.mutateAsync({
-        providerId,
-        data: { api_key: apiKey, default_model: defaultModel, fallback_model: fallbackModel, base_url: baseUrl },
-      });
       const result = await testProvider.mutateAsync(providerId);
       setTestResult('success');
       if (result.label) setTestDetails(`Account: ${result.label}`);
@@ -89,7 +62,14 @@ export const ProviderConfigDialog: React.FC<ProviderConfigDialogProps> = ({ prov
     }
   };
 
-  const hasKey = apiKey && !apiKey.startsWith('●');
+  const handleOpenOdooSettings = () => {
+    if (settingsUrlData?.url) {
+      window.open(settingsUrlData.url, '_blank');
+    } else {
+      toast.error('Odoo Settings URL is not available');
+    }
+  };
+
   const hasExistingKey = providerData?.is_configured;
 
   return (
@@ -97,10 +77,10 @@ export const ProviderConfigDialog: React.FC<ProviderConfigDialogProps> = ({ prov
       <div className="nx-dialog nx-provider-dialog animate-scale-up" onClick={e => e.stopPropagation()}>
         <div className="nx-dialog-header">
           <div>
-            <h2 className="nx-dialog-title">Configure {meta.name}</h2>
+            <h2 className="nx-dialog-title">{meta.name} Details</h2>
             <p style={{ fontSize: '12px', color: 'var(--text-tertiary)', marginTop: '2px' }}>
               <Shield size={11} style={{ verticalAlign: 'middle', marginRight: '4px' }} />
-              Credentials are encrypted at rest
+              Configuration is centrally managed in Odoo
             </p>
           </div>
           <button className="nx-dialog-close" onClick={onClose}><X size={20} /></button>
@@ -112,108 +92,76 @@ export const ProviderConfigDialog: React.FC<ProviderConfigDialogProps> = ({ prov
           </div>
         ) : (
           <div className="nx-dialog-content">
-            {/* API Key */}
             <div className="nx-form-group">
               <label className="nx-form-label">
-                API Key {hasExistingKey ? <span className="nx-badge nx-badge-success">Configured</span> : <span className="nx-badge nx-badge-warning">Not set</span>}
+                API Key Status
               </label>
-              <div style={{ position: 'relative' }}>
-                <input
-                  type={showKey ? 'text' : 'password'}
-                  className="nx-input"
-                  value={apiKey}
-                  onChange={e => setApiKey(e.target.value)}
-                  placeholder={hasExistingKey ? '●●●●●●●● (leave blank to keep existing)' : providerId === 'openrouter' ? 'sk-or-...' : 'r8_...'}
-                  style={{ paddingRight: '40px' }}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowKey(!showKey)}
-                  style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-tertiary)' }}
-                >
-                  {showKey ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
+              <div style={{ marginTop: '8px' }}>
+                {hasExistingKey ? (
+                  <span className="nx-badge nx-badge-success">Configured & Encrypted</span>
+                ) : (
+                  <span className="nx-badge nx-badge-warning">Not Set</span>
+                )}
               </div>
-              <span className="nx-form-hint">
-                {providerId === 'openrouter'
-                  ? 'Get your key at openrouter.ai → Settings → API Keys'
-                  : 'Get your token at replicate.com → Account → API Tokens'}
-              </span>
             </div>
 
-            {/* Default Model */}
             <div className="nx-form-row">
               <div className="nx-form-group">
                 <label className="nx-form-label">Default Model</label>
-                <select className="nx-select" value={defaultModel} onChange={e => setDefaultModel(e.target.value)}>
-                  <option value="">Select model...</option>
-                  {meta.modelOptions.map(m => (
-                    <option key={m} value={m}>{m}</option>
-                  ))}
-                </select>
+                <div style={{ padding: '8px 12px', background: 'var(--bg-tertiary)', borderRadius: '6px', fontSize: '13px', color: 'var(--text-primary)' }}>
+                  {providerData?.default_model || 'None'}
+                </div>
               </div>
               {meta.fields.includes('fallback_model') && (
                 <div className="nx-form-group">
                   <label className="nx-form-label">Fallback Model</label>
-                  <select className="nx-select" value={fallbackModel} onChange={e => setFallbackModel(e.target.value)}>
-                    <option value="">None</option>
-                    {meta.modelOptions.map(m => (
-                      <option key={m} value={m}>{m}</option>
-                    ))}
-                  </select>
+                  <div style={{ padding: '8px 12px', background: 'var(--bg-tertiary)', borderRadius: '6px', fontSize: '13px', color: 'var(--text-primary)' }}>
+                    {providerData?.fallback_model || 'None'}
+                  </div>
                 </div>
               )}
             </div>
 
-            {/* Base URL (OpenRouter only) */}
             {meta.fields.includes('base_url') && (
               <div className="nx-form-group">
-                <label className="nx-form-label">Base URL <span style={{ color: 'var(--text-tertiary)', fontWeight: 400 }}>(optional override)</span></label>
-                <input
-                  type="text"
-                  className="nx-input"
-                  value={baseUrl}
-                  onChange={e => setBaseUrl(e.target.value)}
-                  placeholder="https://openrouter.ai/api/v1"
-                />
-              </div>
-            )}
-
-            {/* Test result */}
-            {testResult && (
-              <div className={`nx-alert ${testResult === 'success' ? 'nx-alert--success' : 'nx-alert--error'}`}>
-                {testResult === 'success' ? <CheckCircle size={16} /> : <AlertCircle size={16} />}
-                <div>
-                  <strong>{testResult === 'success' ? 'Connection successful!' : 'Connection failed'}</strong>
-                  {testDetails && <p style={{ margin: '2px 0 0', fontSize: '12px', opacity: 0.8 }}>{testDetails}</p>}
+                <label className="nx-form-label">Base URL Override</label>
+                <div style={{ padding: '8px 12px', background: 'var(--bg-tertiary)', borderRadius: '6px', fontSize: '13px', color: 'var(--text-primary)' }}>
+                  {providerData?.base_url || 'Default'}
                 </div>
               </div>
             )}
+
+            <div className="nx-form-group" style={{ marginTop: '24px', padding: '16px', background: 'var(--bg-tertiary)', borderRadius: '6px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div>
+                  <h4 style={{ margin: '0 0 4px 0', fontSize: '14px', color: 'var(--text-primary)' }}>Connection Health</h4>
+                  <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-tertiary)' }}>Test connectivity with current key</p>
+                </div>
+                <Button variant="outline" size="sm" onClick={handleTest} disabled={!hasExistingKey || testProvider.isPending}>
+                  {testProvider.isPending ? <RefreshCw size={14} className="nx-spin" /> : 'Test Connection'}
+                </Button>
+              </div>
+
+              {testResult && (
+                <div style={{ marginTop: '12px', padding: '8px 12px', background: testResult === 'success' ? 'var(--success-bg)' : 'var(--danger-bg)', borderRadius: '4px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  {testResult === 'success' ? <CheckCircle size={16} className="text-success" /> : <AlertCircle size={16} className="text-danger" />}
+                  <div>
+                    <div style={{ fontSize: '13px', fontWeight: 500, color: testResult === 'success' ? 'var(--success)' : 'var(--danger)' }}>
+                      {testResult === 'success' ? 'Connection Successful' : 'Connection Failed'}
+                    </div>
+                    {testDetails && <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>{testDetails}</div>}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
-        <div className="nx-dialog-footer nx-flex-between">
-          <Button
-            variant="secondary"
-            onClick={handleTest}
-            disabled={(!hasKey && !hasExistingKey) || testProvider.isPending || saveProvider.isPending}
-          >
-            {testProvider.isPending
-              ? <RefreshCw size={16} className="nx-spin nx-mr-2" />
-              : <CheckCircle size={16} className="nx-mr-2" />}
-            Test Connection
+        <div className="nx-dialog-footer">
+          <Button variant="secondary" onClick={onClose}>Close</Button>
+          <Button variant="primary" onClick={handleOpenOdooSettings}>
+            Open Odoo Settings <ExternalLink size={14} style={{ marginLeft: '6px' }} />
           </Button>
-          <div className="nx-flex-center nx-gap-3">
-            <Button variant="ghost" onClick={onClose}>Cancel</Button>
-            <Button
-              variant="primary"
-              onClick={handleSave}
-              disabled={(!hasKey && !hasExistingKey) || saveProvider.isPending}
-            >
-              {saveProvider.isPending ? <RefreshCw size={16} className="nx-spin nx-mr-2" /> : null}
-              Save Configuration
-            </Button>
-          </div>
         </div>
       </div>
     </div>

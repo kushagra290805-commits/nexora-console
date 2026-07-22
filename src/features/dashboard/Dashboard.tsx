@@ -16,24 +16,15 @@ export const Dashboard = () => {
     connect();
   }, [connect]);
 
-  if (isLoading) return (
-    <div className="nx-dashboard animate-fade-in">
-      <div className="nx-dashboard-stats">
-        {[1, 2, 3, 4].map(i => (
-          <Card key={i} className="nx-stat-card">
-            <div className="nx-skeleton" style={{ width: '120px', height: '40px' }} />
-          </Card>
-        ))}
-      </div>
-    </div>
-  );
+  const stats = data?.stats;
+  const recentActivity = data?.recentActivity || recentEvents.slice(0, 5);
 
   if (error) return (
     <div className="nx-dashboard animate-fade-in">
       <div className="nx-empty-state nx-py-12">
         <AlertCircle size={48} className="text-danger opacity-50 nx-mb-4" />
         <h3 className="nx-empty-title">Dashboard Unavailable</h3>
-        <p className="nx-empty-desc">Could not connect to the Nexora API. Make sure the backend is running on port 8000.</p>
+        <p className="nx-empty-desc">Could not connect to the Nexora API.</p>
         <button className="nx-btn nx-btn-secondary nx-mt-4" onClick={() => refetch()}>
           <RefreshCw size={16} /> Retry
         </button>
@@ -41,8 +32,6 @@ export const Dashboard = () => {
     </div>
   );
 
-  const stats = data?.stats;
-  const recentActivity = data?.recentActivity || recentEvents.slice(0, 5);
 
   return (
     <div className="nx-dashboard animate-fade-in">
@@ -68,7 +57,7 @@ export const Dashboard = () => {
         <Card className="nx-stat-card">
           <div className="nx-stat-info">
             <p className="nx-stat-label">Active Projects</p>
-            <h3 className="nx-stat-value">{stats?.activeProjects ?? 0}</h3>
+            {isLoading ? <div className="nx-skeleton nx-mt-1" style={{ width: '40px', height: '24px' }} /> : <h3 className="nx-stat-value">{stats?.activeProjects ?? 0}</h3>}
           </div>
           <div className="nx-stat-icon nx-stat-icon--blue">
             <Briefcase size={20} />
@@ -78,7 +67,7 @@ export const Dashboard = () => {
         <Card className="nx-stat-card">
           <div className="nx-stat-info">
             <p className="nx-stat-label">Active Sessions</p>
-            <h3 className="nx-stat-value">{stats?.activeSessions ?? systemHealth?.runningJobs ?? 0}</h3>
+            {isLoading ? <div className="nx-skeleton nx-mt-1" style={{ width: '40px', height: '24px' }} /> : <h3 className="nx-stat-value">{stats?.activeSessions ?? systemHealth?.runningJobs ?? 0}</h3>}
           </div>
           <div className="nx-stat-icon nx-stat-icon--yellow">
             <Activity size={20} />
@@ -88,7 +77,7 @@ export const Dashboard = () => {
         <Card className="nx-stat-card">
           <div className="nx-stat-info">
             <p className="nx-stat-label">Templates</p>
-            <h3 className="nx-stat-value">{stats?.totalTemplates ?? 0}</h3>
+            {isLoading ? <div className="nx-skeleton nx-mt-1" style={{ width: '40px', height: '24px' }} /> : <h3 className="nx-stat-value">{stats?.totalTemplates ?? 0}</h3>}
           </div>
           <div className="nx-stat-icon nx-stat-icon--purple">
             <CheckCircle size={20} />
@@ -98,9 +87,11 @@ export const Dashboard = () => {
         <Card className="nx-stat-card">
           <div className="nx-stat-info">
             <p className="nx-stat-label">System Health</p>
-            <h3 className="nx-stat-value nx-text-success">
-              {stats?.odooConnected !== false ? '100%' : 'Degraded'}
-            </h3>
+            {isLoading ? <div className="nx-skeleton nx-mt-1" style={{ width: '60px', height: '24px' }} /> : (
+              <h3 className="nx-stat-value nx-text-success">
+                {stats?.odooConnected !== false ? '100%' : 'Degraded'}
+              </h3>
+            )}
           </div>
           <div className="nx-stat-icon nx-stat-icon--green">
             <CheckCircle size={20} />
@@ -118,7 +109,17 @@ export const Dashboard = () => {
               </button>
             </div>
             <div className="nx-activity-feed">
-              {recentActivity.length === 0 ? (
+              {isLoading ? (
+                Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="nx-activity-item">
+                    <div className="nx-activity-dot" style={{ background: 'var(--border)' }} />
+                    <div className="nx-activity-content">
+                      <div className="nx-skeleton" style={{ width: '60%', height: '16px', marginBottom: '8px' }} />
+                      <div className="nx-skeleton" style={{ width: '40%', height: '12px' }} />
+                    </div>
+                  </div>
+                ))
+              ) : recentActivity.length === 0 ? (
                 <p className="nx-empty-state" style={{ padding: '24px' }}>No recent activity from Odoo.</p>
               ) : (
                 (recentActivity as any[]).map((evt: any, idx: number) => (

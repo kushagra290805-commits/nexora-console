@@ -1,83 +1,163 @@
+/* ─── Login Page ───────────────────────────────────────────────────────── */
+
 .nx-login-page {
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--bg-tertiary);
-  padding: var(--space-4);
+  background: radial-gradient(ellipse at 50% 0%, rgba(99, 102, 241, 0.15) 0%, transparent 70%),
+              var(--bg-tertiary);
+  padding: 24px;
 }
 
-.nx-login-container {
+.nx-login-card {
   width: 100%;
-  max-width: 400px;
+  max-width: 420px;
+  background-color: var(--surface);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xl), 0 0 0 1px var(--border);
+  border: 1px solid var(--border);
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 
-.nx-login-header {
+/* Brand Section */
+.nx-login-brand {
   text-align: center;
-  margin-bottom: var(--space-8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.nx-login-logo {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--accent), #8b5cf6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  box-shadow: 0 4px 20px rgba(99, 102, 241, 0.4);
+  margin-bottom: 4px;
 }
 
 .nx-login-title {
-  font-size: var(--text-2xl);
-  font-weight: var(--font-bold);
+  font-size: 22px;
+  font-weight: 700;
   color: var(--text-primary);
   letter-spacing: -0.025em;
 }
 
 .nx-login-subtitle {
-  margin-top: var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
+  font-size: 13px;
+  color: var(--text-tertiary);
 }
 
-.nx-login-card {
-  background-color: var(--surface);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-xl);
-  border: 1px solid var(--border);
-  padding: var(--space-8);
+/* Error */
+.nx-login-error {
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 13px;
 }
 
+/* Form */
 .nx-login-form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: 16px;
 }
 
-.nx-login-error {
-  padding: var(--space-3);
-  background-color: var(--danger-bg);
-  border-left: 4px solid var(--danger);
-  color: var(--danger);
-  font-size: var(--text-sm);
-  border-radius: var(--radius-md);
-}
-
-.nx-login-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.nx-login-label {
-  font-size: var(--text-sm);
-  font-weight: var(--font-medium);
-  color: var(--text-primary);
-}
-
-.nx-login-input {
+/* Submit Button */
+.nx-login-submit {
   width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background-color: var(--surface);
-  color: var(--text-primary);
-  font-size: var(--text-sm);
-  transition: all 0.2s;
-  outline: none;
+  justify-content: center;
+  margin-top: 4px;
+  padding: 11px;
+  font-size: 14px;
+  font-weight: 600;
 }
 
-.nx-login-input:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--ring);
+/* Footer */
+.nx-login-footer {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin: 0;
+}
+
+/* Reuse base input styles */
+.nx-login-page .nx-input {
+  background: var(--bg-tertiary);
+}
+
+/* Button base */
+.nx-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.nx-btn-primary {
+  background: linear-gradient(135deg, var(--accent), #7c3aed);
+  color: #fff;
+}
+
+.nx-btn-primary:hover:not(:disabled) {
+  opacity: 0.92;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(99,102,241,0.35);
+}
+
+.nx-btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.nx-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.nx-btn-secondary {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+}
+
+.nx-btn-secondary:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.nx-btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.nx-btn-ghost:hover {
+  color: var(--text-primary);
+  background: var(--surface-hover);
+}
+
+.nx-btn-link {
+  background: none;
+  border: none;
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 13px;
+  padding: 0;
+}
+
+.nx-btn-link:hover {
+  text-decoration: underline;
 }

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useWorkspaceStore } from '../../../stores/workspaceStore';
-import { workspaceCommands } from '../../../commands/workspaceCommands';
+
 import { WORKSPACE_PANELS } from '../../../constants/workspacePanels';
 import { hasCapability } from '../../../constants/capabilities';
 
@@ -23,7 +23,7 @@ export const WorkspaceSidebar: React.FC = () => {
         return (
           <button
             key={panel.id}
-            onClick={() => workspaceCommands.setActivePanel(isActive ? '' : panel.id)}
+            onClick={() => useWorkspaceStore.getState().setActivePanel(isActive ? '' : panel.id)}
             
             title={panel.title}
           >

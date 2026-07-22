@@ -1,0 +1,37 @@
+{
+  "waterfall": [
+    {
+      "endpoint": "http://localhost:5173/api/v1/auth/login",
+      "method": "POST",
+      "duration_ms": 2654.22,
+      "status": 200
+    },
+    {
+      "endpoint": "http://localhost:5173/api/v1/dashboard",
+      "method": "GET",
+      "duration_ms": 0.0,
+      "status": "PENDING"
+    },
+    {
+      "endpoint": "http://localhost:5173/api/v1/projects",
+      "method": "GET",
+      "duration_ms": 0.0,
+      "status": "PENDING"
+    }
+  ],
+  "console_logs": [
+    {
+      "type": "debug",
+      "text": "[vite] connecting..."
+    },
+    {
+      "type": "debug",
+      "text": "[vite] connected."
+    },
+    {
+      "type": "info",
+      "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+    }
+  ],
+  "page_errors": []
+}
