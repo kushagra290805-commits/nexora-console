@@ -12,15 +12,15 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      // Forward all /api calls to the FastAPI BFF backend
+      // Forward all /api calls to the Odoo backend
       '/api': {
-        target: 'http://localhost:8000',
+        target: 'http://127.0.0.1:8069',
         changeOrigin: true,
         secure: false,
       },
       // Forward WebSocket connections
       '/ws': {
-        target: 'ws://localhost:8000',
+        target: 'ws://127.0.0.1:8069',
         ws: true,
         changeOrigin: true,
       },

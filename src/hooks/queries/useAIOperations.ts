@@ -32,17 +32,17 @@ export const useJobQueue = () =>
     refetchInterval: 15000,
   });
 
-export const useTokenUsage = (hours = 24) =>
+export const useDashboardMetrics = (days = 7) =>
   useQuery({
-    queryKey: [AI_KEYS.TOKENS, hours],
-    queryFn: () => apiClient.get('/ai/tokens', { params: { hours } }).then(r => r.data),
+    queryKey: ['ai:dashboard_metrics', days],
+    queryFn: () => apiClient.get('/ai/metrics/dashboard', { params: { days } }).then(r => r.data),
     refetchInterval: 60000,
   });
 
-export const useModelStats = () =>
+export const useExecutions = (limit = 50, offset = 0) =>
   useQuery({
-    queryKey: [AI_KEYS.MODEL_STATS],
-    queryFn: () => apiClient.get('/ai/models/stats').then(r => r.data),
+    queryKey: ['ai:executions', limit, offset],
+    queryFn: () => apiClient.get('/ai/metrics/executions', { params: { limit, offset } }).then(r => r.data),
     refetchInterval: 60000,
   });
 

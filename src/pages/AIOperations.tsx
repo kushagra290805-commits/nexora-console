@@ -12,7 +12,7 @@ import {
 import { ProviderConfigDialog } from '../components/ui/ProviderConfigDialog';
 import {
   useRunningJobs, useFailedJobs, useJobQueue,
-  useTokenUsage, useProviders, useRetryJob, useStartJob, useModelStats,
+  useProviders, useRetryJob, useStartJob, useDashboardMetrics,
 } from '../hooks/queries/useAIOperations';
 
 export default function AIOperations() {
@@ -21,18 +21,16 @@ export default function AIOperations() {
   const { data: runningData, isLoading: runningLoading, refetch: refetchRunning } = useRunningJobs();
   const { data: failedData, isLoading: failedLoading, refetch: refetchFailed } = useFailedJobs(20);
   const { data: queueData, isLoading: queueLoading } = useJobQueue();
-  const { data: tokenData, isLoading: tokenLoading } = useTokenUsage(24);
+  const { data: dashboardData, isLoading: dashboardLoading } = useDashboardMetrics(7);
   const { data: providersData, isLoading: providersLoading } = useProviders();
-  const { data: modelStatsData, isLoading: modelStatsLoading } = useModelStats();
   const retryJob = useRetryJob();
   const startJob = useStartJob();
 
   const runningJobs = runningData?.data || [];
   const failedJobs = failedData?.data || [];
   const queue = queueData?.data || [];
-  const tokenUsage = tokenData; // May be null if not tracked
+  const dashboard = dashboardData?.data || null;
   const providers = Array.isArray(providersData) ? providersData : [];
-  const modelStats = modelStatsData?.data; // May be null
 
   const successRate = failedJobs.length > 0
     ? Math.max(0, 100 - (failedJobs.length / Math.max(failedJobs.length + runningJobs.length, 1)) * 100).toFixed(1)
@@ -50,16 +48,16 @@ export default function AIOperations() {
         <div className="nx-ai-ops-metrics">
           <Card className="nx-ai-ops-metric">
             <div className="nx-ai-ops-metric-icon bg-purple-light text-purple">
-              {tokenLoading ? <Loader size={20} className="nx-spin" /> : <Cpu size={20} />}
+              {dashboardLoading ? <Loader size={20} className="nx-spin" /> : <Cpu size={20} />}
             </div>
             <div className="nx-ai-ops-metric-content">
-              <span className="nx-ai-ops-metric-label">Token Usage (24h)</span>
+              <span className="nx-ai-ops-metric-label">Token Usage (7d)</span>
               <span className="nx-ai-ops-metric-value">
-                {!tokenUsage ? 'Not Tracked' : tokenUsage.totalTokens > 1000000
-                  ? `${(tokenUsage.totalTokens / 1000000).toFixed(1)}M`
-                  : tokenUsage.totalTokens > 1000
-                    ? `${(tokenUsage.totalTokens / 1000).toFixed(1)}K`
-                    : tokenUsage.totalTokens || '0'}
+                {!dashboard ? 'Not Tracked' : dashboard.overview.total_tokens > 1000000
+                  ? `${(dashboard.overview.total_tokens / 1000000).toFixed(1)}M`
+                  : dashboard.overview.total_tokens > 1000
+                    ? `${(dashboard.overview.total_tokens / 1000).toFixed(1)}K`
+                    : dashboard.overview.total_tokens || '0'}
               </span>
             </div>
           </Card>
@@ -69,9 +67,9 @@ export default function AIOperations() {
               <DollarSign size={20} />
             </div>
             <div className="nx-ai-ops-metric-content">
-              <span className="nx-ai-ops-metric-label">Estimated Cost (24h)</span>
+              <span className="nx-ai-ops-metric-label">Estimated Cost (7d)</span>
               <span className="nx-ai-ops-metric-value">
-                {!tokenUsage ? 'Not Tracked' : `$${(tokenUsage.estimatedCostUsd || 0).toFixed(4)}`}
+                {!dashboard ? 'Not Tracked' : `$${(dashboard.overview.total_cost || 0).toFixed(4)}`}
               </span>
             </div>
           </Card>
@@ -208,35 +206,34 @@ export default function AIOperations() {
               </div>
             </Card>
 
-            {/* Model Statistics */}
-            {modelStats ? (
+            {dashboard?.provider_breakdown ? (
               <Card className="nx-ai-ops-panel">
                 <div className="nx-ai-ops-panel-header">
                   <h3 className="nx-ai-ops-panel-title">
-                    Model Statistics (7d)
-                    {modelStatsLoading && <Loader size={14} className="nx-spin" style={{ marginLeft: '8px' }} />}
+                    Provider Statistics (7d)
+                    {dashboardLoading && <Loader size={14} className="nx-spin" style={{ marginLeft: '8px' }} />}
                   </h3>
                   <BarChart2 size={16} style={{ color: 'var(--text-tertiary)' }} />
                 </div>
                 <div className="nx-ai-ops-table">
                   <div className="nx-ai-ops-table-header">
-                    <span>Model</span>
-                    <span>Jobs</span>
-                    <span>Success Rate</span>
+                    <span>Provider</span>
+                    <span>Reqs</span>
+                    <span>Error Rate</span>
                     <span>Tokens</span>
                     <span>Cost</span>
                   </div>
-                  {modelStats.length === 0 ? (
+                  {dashboard.provider_breakdown.length === 0 ? (
                     <div className="nx-empty-state nx-py-4">
-                      <span className="text-secondary opacity-70">No model usage data available.</span>
+                      <span className="text-secondary opacity-70">No provider usage data available.</span>
                     </div>
                   ) : (
-                    modelStats.map((stat: any) => (
-                      <div key={stat.model} className="nx-ai-ops-table-row">
-                        <span className="font-medium text-primary" style={{ fontSize: '13px' }}>{stat.model}</span>
-                        <span className="text-sm">{stat.total}</span>
-                        <span className="text-sm" style={{ color: stat.successRate >= 95 ? 'var(--success)' : 'var(--warning)' }}>
-                          {stat.successRate}%
+                    dashboard.provider_breakdown.map((stat: any) => (
+                      <div key={stat.provider} className="nx-ai-ops-table-row">
+                        <span className="font-medium text-primary" style={{ fontSize: '13px' }}>{stat.display_name}</span>
+                        <span className="text-sm">{stat.requests}</span>
+                        <span className="text-sm" style={{ color: stat.error_rate <= 5 ? 'var(--success)' : 'var(--warning)' }}>
+                          {stat.error_rate.toFixed(1)}%
                         </span>
                         <span className="text-sm">{stat.tokens > 1000 ? `${(stat.tokens / 1000).toFixed(1)}K` : stat.tokens}</span>
                         <span className="text-sm">${stat.cost.toFixed(4)}</span>
