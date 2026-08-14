@@ -25,29 +25,30 @@ Preview / Validation
 
 The frontend acts as the primary interaction layer for these workflows.
 
-Core Areas
+## Core Areas
+
 The console is being developed around several major areas:
 
-Project and client management
-Website development workflows
-Template and component discovery
-Builder session interaction
-Development workspace interaction
-AI-assisted development workflows
-Backend service integration
-Runtime and development status
-System administration
+- Project and client management
+- Website development workflows
+- Template and component discovery
+- Builder session interaction
+- Development workspace interaction
+- AI-assisted development workflows
+- Backend service integration
+- Runtime and development status
+- System administration
 
 The exact capabilities exposed by the console evolve alongside the Nexora platform.
 
 Technology
 Frontend
 
-React
-TypeScript
-Vite
-Modern CSS
-Component-based UI architecture
+- React
+- TypeScript
+- Vite
+- Modern CSS
+- Component-based UI architecture
 
 Integration
 
@@ -64,8 +65,11 @@ Vite development tooling
 TypeScript type checking
 
 
-Architecture
+## Architecture
+
 At a high level, the console sits at the frontend layer of the Nexora platform:
+
+```text
 ┌───────────────────────────┐
 │      Nexora Console       │
 │      React / TypeScript   │
@@ -78,10 +82,11 @@ At a high level, the console sits at the frontend layer of the Nexora platform:
 │   Application / API Layer │
 └─────────────┬─────────────┘
               │
-       ┌──────┼───────┐
-       ▼      ▼       ▼
-    Odoo   Builder   Other
-           Session   Services
+       ┌──────┼─────────┐
+       ▼      ▼         ▼
+     Odoo   Builder   Other
+            Session   Services
+```
 
 The frontend is intentionally kept separate from backend business logic so that platform services remain independently maintainable.
 
