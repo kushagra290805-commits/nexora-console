@@ -12,7 +12,7 @@ The interface is designed to support workflows such as:
 Project
    ↓
 Requirements
-   ↓
+   ↓ 
 Architecture
    ↓
 Capabilities & Services
