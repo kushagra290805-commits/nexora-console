@@ -9,6 +9,7 @@ import { LifecycleTimeline } from './components/LifecycleTimeline';
 import { GenerationMonitor } from './components/GenerationMonitor';
 import { OperationsPanel } from './components/OperationsPanel';
 import { Button } from '../../components/ui/Button';
+import { EnvironmentStatusSection } from './components/EnvironmentStatusSection';
 
 export const ProjectDetail = () => {
   const { id } = useParams();
@@ -49,8 +50,8 @@ export const ProjectDetail = () => {
             <ArrowLeft size={16} /> Back to Projects
           </button>
           <div className="nx-pd-hero-actions">
-            <Button variant="secondary" size="sm"><ExternalLink size={14} className="nx-mr-1" /> Open Preview</Button>
-            <Button variant="primary" size="sm">Deploy</Button>
+            <Button variant="secondary" size="sm"><ExternalLink size={14} className="nx-mr-1" /> Preview (dev)</Button>
+            <span className="nx-empty-desc" style={{ fontSize: 12 }}>Production deployment not configured</span>
           </div>
         </div>
 
@@ -76,8 +77,8 @@ export const ProjectDetail = () => {
               <span className="nx-pd-meta-value">{state}</span>
             </div>
             <div className="nx-pd-meta-item">
-              <span className="nx-pd-meta-label">Deployment Target</span>
-              <span className="nx-pd-meta-value">Vercel (Production)</span>
+              <span className="nx-pd-meta-label">Production deployment</span>
+              <span className="nx-pd-meta-value">Not configured (deferred — ADR-0088)</span>
             </div>
             <div className="nx-pd-meta-item">
               <span className="nx-pd-meta-label">Created Date</span>
@@ -124,6 +125,9 @@ export const ProjectDetail = () => {
             <div className="nx-pd-grid">
               <div className="nx-pd-main">
                 <GenerationMonitor projectId={id} />
+                <div style={{ marginTop: 16 }}>
+                  <EnvironmentStatusSection projectId={id} />
+                </div>
               </div>
               <div className="nx-pd-side">
                 <Card className="nx-pd-card">

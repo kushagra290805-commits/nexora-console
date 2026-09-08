@@ -65,6 +65,13 @@ export const useWebSocketStore = create<WebSocketStore>((set, get) => {
       ws.onopen = () => {
         set({ connected: true, reconnecting: false, ws });
         if (reconnectTimer) clearTimeout(reconnectTimer);
+        // Phase 47.35.x: the hub requires in-band authentication with the
+        // canonical Console JWT before any event flows. The token never
+        // leaves the same-origin BFF (ws:// origin == http origin + /ws).
+        const token = localStorage.getItem('nexora_token');
+        if (token) {
+          ws.send(JSON.stringify({ type: 'AUTH', token }));
+        }
       };
 
       ws.onmessage = (event) => {
@@ -75,6 +82,12 @@ export const useWebSocketStore = create<WebSocketStore>((set, get) => {
             payload: message.payload || {},
             timestamp: Date.now(),
           };
+
+          // The hub closes unauthorized sockets with 4401; treat the
+          // closure as disconnected and retry after re-auth.
+          if (message.type === 'UNAUTHORIZED') {
+            return;
+          }
 
           set((state) => ({
             recentEvents: [liveEvent, ...state.recentEvents].slice(0, MAX_EVENTS),

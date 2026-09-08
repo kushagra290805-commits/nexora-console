@@ -12,15 +12,18 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      // Forward all /api calls to the Odoo backend
+      // Phase 47.31 (ADR-0082): the FastAPI BFF is the canonical headless
+      // API boundary. All /api and /ws traffic routes through it; the BFF
+      // delegates to the existing canonical Odoo service owners
+      // (BuilderSessionService, GitService, WorkspaceFileService, ...).
       '/api': {
-        target: 'http://127.0.0.1:8069',
+        target: 'http://127.0.0.1:8000',
         changeOrigin: true,
         secure: false,
       },
-      // Forward WebSocket connections
+      // Forward WebSocket connections to the BFF's /ws/events hub.
       '/ws': {
-        target: 'ws://127.0.0.1:8069',
+        target: 'ws://127.0.0.1:8000',
         ws: true,
         changeOrigin: true,
       },

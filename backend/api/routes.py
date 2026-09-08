@@ -14,9 +14,18 @@ from adapters.git_adapter import GitAdapter
 from adapters.assistant_adapter import AssistantAdapter
 from adapters.planner_adapter import PlannerAdapter
 from adapters.execution_adapter import ExecutionAdapter
+from adapters.client_environment_adapter import ClientEnvironmentAdapter
 from adapters.odoo_client import get_odoo_client
 from security.auth import get_current_user, create_access_token
 
+# Phase 47.31 (ADR-0082): two routers define the canonical boundary's
+# authentication posture, using the EXISTING JWT mechanism
+# (security.auth.get_current_user — password verification still delegates
+# to Odoo):
+#   * public_router — login + health (unauthenticated probes)
+#   * router — everything else; main.py mounts it with the
+#     get_current_user dependency so EVERY route requires a valid JWT.
+public_router = APIRouter()
 router = APIRouter()
 
 # ─── Instantiate adapters ───────────────────────────────────────────────
@@ -30,10 +39,11 @@ builder_config_adapter = BuilderConfigurationAdapter()
 workspace_file_adapter = WorkspaceFileAdapter()
 preview_adapter = PreviewAdapter()
 git_adapter = GitAdapter()
+client_env_adapter = ClientEnvironmentAdapter()
 
 # ─── Auth ───────────────────────────────────────────────────────────────
 
-@router.post("/auth/login")
+@public_router.post("/auth/login")
 def login(data: dict = Body(...)):
     username = data.get("username", "")
     password = data.get("password", "")
@@ -63,7 +73,7 @@ def get_me(current_user: dict = Depends(get_current_user)):
 
 # ─── Health ─────────────────────────────────────────────────────────────
 
-@router.get("/health")
+@public_router.get("/health")
 def health():
     from utils.cache import dashboard_cache
     client = get_odoo_client()
@@ -194,6 +204,41 @@ def get_session(session_id: int):
     if not s:
         raise HTTPException(status_code=404, detail="Session not found")
     return s
+
+@router.get("/sessions/{session_id}/events")
+def get_session_events(session_id: int, since_id: int = Query(0), limit: int = Query(100)):
+    """Phase 47.31 (ADR-0082): the Console's runtime-event feed.
+
+    A thin read-only projection over the EXISTING canonical event storage
+    (nexora.runtime_event — the same timeline the session form and the
+    pipeline subscribers write to). Generation/pipeline remains the event
+    PRODUCER; the API is only the delivery boundary. No new event
+    subsystem, no aggregation logic.
+    """
+    if limit < 1:
+        limit = 1
+    if limit > 500:
+        limit = 500
+    client = get_odoo_client()
+    try:
+        records = client.search_read(
+            'nexora.runtime_event',
+            [['builder_session_id', '=', session_id],
+             ['id', '>', since_id]],
+            ['id', 'runtime_type', 'event_type', 'message', 'timestamp'],
+            limit=limit,
+            order='id asc',
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    events = [{
+        'id': r['id'],
+        'runtime_type': r.get('runtime_type', ''),
+        'event_type': r.get('event_type', ''),
+        'message': r.get('message', ''),
+        'timestamp': str(r.get('timestamp') or ''),
+    } for r in records]
+    return {'events': events}
 
 @router.get("/sessions/{session_id}/files")
 def get_session_files(session_id: int):
@@ -335,14 +380,11 @@ def start_execution(session_id: int):
 def get_session_preview(session_id: int):
     return preview_adapter.get_preview_status(session_id)
 
-@router.post("/sessions")
-def create_session(data: dict = Body(...)):
-    try:
-        return session_adapter.create_session(data)
-    except HTTPException:
-        raise  # Let 422/400 from adapter propagate as-is
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+# NOTE (Phase 47.31): a second, duplicate POST /sessions registration that
+# used to live here was removed. FastAPI matches the FIRST registered
+# route, so the duplicate was dead code; the live registration above
+# (GET /sessions block) delegates to the same canonical owner
+# (SessionAdapter.create_session -> nexora.builder_session_service).
 
 
 @router.post("/sessions/{session_id}/resume")
@@ -449,3 +491,42 @@ def _execute_job_in_background(job_id: int):
 def start_job(job_id: int, background_tasks: BackgroundTasks):
     background_tasks.add_task(_execute_job_in_background, job_id)
     return {"status": "success"}
+
+# ─── Client Environments — Phase 47.38B (safe projections only) ──────────
+# All routes require Console JWT (mounted via main.py). No client bearer,
+# no db_name/method/model/SQL selectors, no credential material.
+
+@router.get("/projects/{project_id}/environments")
+def list_client_environments(project_id: int):
+    """List safe client-environment metadata for a project."""
+    return client_env_adapter.list_for_project(project_id)
+
+
+@router.get("/projects/{project_id}/capabilities")
+def get_project_capabilities(project_id: int):
+    """Project backend/capability projection derived from existing module_plans.
+
+    Deterministic server-side derivation only. Returns unknown/unavailable
+    when no authoritative persisted plan exists.
+    """
+    return client_env_adapter.get_project_capabilities(project_id)
+
+
+@router.get("/client-environments/{env_id}")
+def get_client_environment(env_id: int):
+    env = client_env_adapter.get_environment(env_id)
+    if not env:
+        raise HTTPException(status_code=404, detail="Environment not found")
+    return env
+
+
+@router.post("/client-environments/{env_id}/provision")
+def provision_client_environment(env_id: int):
+    """Safe lifecycle action: delegates to ClientEnvironmentService via model."""
+    return client_env_adapter.provision_environment(env_id)
+
+
+@router.delete("/client-environments/{env_id}")
+def delete_client_environment(env_id: int):
+    """Safe lifecycle action: delegates to ClientEnvironmentService via model."""
+    return client_env_adapter.delete_environment(env_id)
