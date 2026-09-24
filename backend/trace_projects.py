@@ -4,7 +4,7 @@ import requests
 def trace_projects():
     # Login
     print("Logging in...")
-    login_res = requests.post("http://localhost:8000/api/v1/auth/login", json={
+    login_res = requests.post("http://localhost:8001/api/v1/auth/login", json={
         "username": "kushagra290805@gmail.com",
         "password": "Admin@123"
     })
@@ -13,11 +13,11 @@ def trace_projects():
     
     # Warm up OdooClient
     print("Warming up /dashboard...")
-    requests.get("http://localhost:8000/api/v1/dashboard", headers=headers)
+    requests.get("http://localhost:8001/api/v1/dashboard", headers=headers)
     
     print("Calling /projects...")
     t0 = time.perf_counter()
-    res = requests.get("http://localhost:8000/api/v1/projects", headers=headers)
+    res = requests.get("http://localhost:8001/api/v1/projects", headers=headers)
     t1 = time.perf_counter()
     print(f"/projects took {t1-t0:.2f}s, status {res.status_code}")
     print(res.text[:200])

@@ -18,7 +18,7 @@ traces, no credentials, no db_name are ever exposed or accepted.
 import logging
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
@@ -105,6 +105,73 @@ def client_products(
 ):
     """Capability 'products': read products from the client's own Odoo DB."""
     return _call_client_api('client_api_list_products', [token, limit])
+
+
+# ---------------------------------------------------------------------------
+# Phase 47.41 — bounded commerce catalog contracts (capability 'products').
+# Same trust model, same delegation helper, same sanitized error contract.
+# Only bounded catalog intent crosses the boundary; no model/method/db
+# selector exists on any of these routes.
+# ---------------------------------------------------------------------------
+
+_CATALOG_SORTS = ("relevance", "name_asc", "name_desc", "price_asc", "price_desc")
+
+
+class CatalogQuery(BaseModel):
+    """Explicit catalog parameter whitelist — bounded scalars only."""
+    query: Optional[str] = Field(None, max_length=80)
+    category_id: Optional[int] = None
+    sort: Optional[str] = None
+    limit: Optional[int] = Field(None, ge=1, le=100)
+    offset: Optional[int] = Field(None, ge=0, le=10000)
+    in_stock_only: Optional[bool] = None
+
+
+@client_router.post("/products/catalog")
+def client_products_catalog(
+    catalog: CatalogQuery,
+    token: str = Depends(_get_client_token),
+):
+    """Capability 'products': bounded catalog query (search/category/
+    sort/pagination) against the client's own Odoo DB."""
+    payload = catalog.model_dump(exclude_none=True)
+    if payload.get("sort") and payload["sort"] not in _CATALOG_SORTS:
+        raise HTTPException(status_code=422, detail="CLIENT_REQUEST_INVALID")
+    return _call_client_api('client_api_catalog', [token, payload])
+
+
+@client_router.get("/products/detail/{product_id}")
+def client_product_detail(
+    product_id: int,
+    token: str = Depends(_get_client_token),
+):
+    """Capability 'products': one product's bounded detail record."""
+    return _call_client_api('client_api_product_detail', [token, product_id])
+
+
+@client_router.get("/products/{product_id}/image")
+def client_product_image(
+    product_id: int,
+    token: str = Depends(_get_client_token),
+):
+    """Capability 'products': one product's image bytes (streamed through
+    the same-origin proxy — no credential reaches the browser)."""
+    result = _call_client_api('client_api_product_image', [token, product_id])
+    image = result.get('image') or ''
+    import base64
+    try:
+        data = base64.b64decode(image)
+    except Exception:
+        raise HTTPException(status_code=502, detail="Client backend error")
+    return Response(content=data, media_type="image/jpeg")
+
+
+@client_router.get("/categories")
+def client_categories(
+    token: str = Depends(_get_client_token),
+):
+    """Capability 'products': the client DB's product categories."""
+    return _call_client_api('client_api_list_categories', [token])
 
 
 @client_router.post("/leads")

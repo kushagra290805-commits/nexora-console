@@ -31,7 +31,7 @@ from typing import List, Optional
 
 import requests
 
-BASE_URL = os.environ.get("NEXORA_BASE_URL", "http://localhost:8000/api/v1")
+BASE_URL = os.environ.get("NEXORA_BASE_URL", "http://localhost:8001/api/v1")
 AUTH_TOKEN = os.environ.get("NEXORA_AUTH_TOKEN", "")  # set if auth required
 
 # ─── Failure Classification ───────────────────────────────────────────────────

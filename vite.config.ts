@@ -17,13 +17,13 @@ export default defineConfig({
       // delegates to the existing canonical Odoo service owners
       // (BuilderSessionService, GitService, WorkspaceFileService, ...).
       '/api': {
-        target: 'http://127.0.0.1:8000',
+        target: 'http://127.0.0.1:8001',
         changeOrigin: true,
         secure: false,
       },
       // Forward WebSocket connections to the BFF's /ws/events hub.
       '/ws': {
-        target: 'ws://127.0.0.1:8000',
+        target: 'ws://127.0.0.1:8001',
         ws: true,
         changeOrigin: true,
       },

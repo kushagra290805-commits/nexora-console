@@ -4,7 +4,7 @@ import time
 import requests
 import json
 
-BASE_URL = "http://localhost:8000/api/v1"
+BASE_URL = "http://localhost:8001/api/v1"
 
 def wait_for_completion(session_id: int, endpoint: str):
     while True:

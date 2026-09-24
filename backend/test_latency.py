@@ -9,7 +9,7 @@ def test_api():
     
     # 1. Login to get token
     t0 = time.perf_counter()
-    login_res = requests.post("http://localhost:8000/api/v1/auth/login", json={
+    login_res = requests.post("http://localhost:8001/api/v1/auth/login", json={
         "username": "admin",
         "password": "admin"
     })
@@ -19,7 +19,7 @@ def test_api():
     # 2. Get projects
     headers = {"Authorization": f"Bearer {token}"}
     t1 = time.perf_counter()
-    res = requests.get("http://localhost:8000/api/v1/projects", headers=headers)
+    res = requests.get("http://localhost:8001/api/v1/projects", headers=headers)
     t2 = time.perf_counter()
     
     duration = t2 - t1
