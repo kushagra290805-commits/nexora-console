@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Square, ExternalLink, TerminalSquare, Cpu, Clock, Activity, Trash2, XCircle } from 'lucide-react';
+import { Play, Square, ExternalLink, TerminalSquare, Cpu, Clock, Trash2, XCircle } from 'lucide-react';
 import type { Session } from '../../../types/session';
 import { SESSION_STATUS_LABELS, SESSION_STATUS_TAB_MAP } from '../../../types/session';
 import { Badge } from '../../../components/ui/Badge';
@@ -7,6 +7,7 @@ import { Button } from '../../../components/ui/Button';
 
 interface SessionCardProps {
   session: Session;
+  configurationWarning?: string;
   onResume: () => void;
   onPause: () => void;
   onTerminate: () => void;
@@ -33,7 +34,9 @@ const HealthDot: React.FC<{ health?: string }> = ({ health }) => {
  * Returns the CSS class for a lifecycle status badge.
  * Mapped from the UI tab group (active / idle / terminated).
  */
-function getStatusClass(tabGroup: string): string {
+function getStatusClass(status: string, tabGroup: string): string {
+  if (status === 'completed') return 'nx-chip-success';
+  if (status === 'developer_review') return 'nx-chip-warning';
   switch (tabGroup) {
     case 'active':     return 'nx-chip-success';
     case 'idle':       return 'nx-chip-secondary';
@@ -44,6 +47,7 @@ function getStatusClass(tabGroup: string): string {
 
 export const SessionCard: React.FC<SessionCardProps> = ({
   session,
+  configurationWarning,
   onResume,
   onPause,
   onTerminate,
@@ -56,14 +60,14 @@ export const SessionCard: React.FC<SessionCardProps> = ({
   const isRuntimeActive = session.runtimeState === 'running' || session.runtimeState === 'busy';
 
   /**
-   * "Terminated" means the session lifecycle has reached a terminal state.
-   * Determined by lifecycle status, NOT runtime state.
+   * "Terminated" means the session was cancelled or failed and should not offer runtime controls.
+   * Completed sessions still allow starting/stopping the preview runtime for inspection and editing.
    */
   const tabGroup = SESSION_STATUS_TAB_MAP[session.status] ?? 'idle';
-  const isTerminated = tabGroup === 'terminated';
+  const isTerminated = session.status === 'failed' || session.status === 'cancelled';
 
   const statusLabel = SESSION_STATUS_LABELS[session.status] ?? session.status;
-  const statusClass = getStatusClass(tabGroup);
+  const statusClass = getStatusClass(session.status, tabGroup);
 
   const timeAgo = (dateStr: string) => {
     if (!dateStr) return 'N/A';
@@ -79,37 +83,34 @@ export const SessionCard: React.FC<SessionCardProps> = ({
       <div className="nx-session-header">
         <div className="nx-session-title-area">
           <h3 className="nx-session-title">
-            {session.name}
+            <span>{session.name}</span>
             {isRuntimeActive && (
-              <span className="nx-text-success" title="Runtime is active">
-                <Cpu size={16} className="animate-pulse" />
+              <span className="nx-text-success" title="Preview runtime is active" style={{ flexShrink: 0, marginTop: '2px' }}>
+                <Cpu size={15} className="animate-pulse" />
               </span>
             )}
           </h3>
           <div className="nx-session-subtitle">
-            <span>Project: {session.projectId || 'N/A'}</span>
+            <span>Session #{session.id}</span>
+            <span>• Project #{session.projectId || 'N/A'}</span>
             {session.builderConfigurationName && (
-              <span style={{ marginLeft: '8px', opacity: 0.7 }}>
-                • Config: {session.builderConfigurationName}
-              </span>
-            )}
-            {session.lifecyclePhase && (
-              <span style={{ marginLeft: '8px', opacity: 0.7 }}>• {session.lifecyclePhase}</span>
+              <span>• {session.builderConfigurationName}</span>
             )}
           </div>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <div className="nx-session-badges">
+          <span className={`nx-chip ${statusClass}`} title={`Build lifecycle: ${statusLabel}`}>
+            Build: {statusLabel}
+          </span>
+          <Badge variant="outline" title={`Preview server: ${session.runtimeState ?? 'stopped'}`}>
             <HealthDot health={session.runtimeHealth} />
-            <span className={`nx-chip ${statusClass}`}>{statusLabel}</span>
-          </div>
-          <Badge variant="outline">
-            Runtime: {session.runtimeState ?? 'stopped'}
+            <span style={{ marginLeft: '5px' }}>Preview: {session.runtimeState ?? 'stopped'}</span>
           </Badge>
         </div>
       </div>
 
       <div className="nx-session-body">
+        {configurationWarning && <p className="nx-text-secondary" role="note">Configuration metadata: {configurationWarning}</p>}
         <div className="nx-session-metrics">
           <div className="nx-session-metric">
             <span className="nx-session-metric-label">Created</span>
@@ -124,22 +125,11 @@ export const SessionCard: React.FC<SessionCardProps> = ({
               {timeAgo(session.lastActivity || session.updatedAt)}
             </span>
           </div>
-          <div className="nx-session-metric">
-            <span className="nx-session-metric-label">Runtime</span>
-            <span className="nx-session-metric-value">
-              <Activity
-                size={13}
-                className={isRuntimeActive ? 'nx-text-success' : 'nx-text-tertiary'}
-                style={{ marginRight: '4px' }}
-              />
-              {session.runtimeState}
-            </span>
-          </div>
         </div>
 
         {session.sessionUuid && (
-          <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', marginTop: '6px', fontFamily: 'monospace' }}>
-            {session.sessionUuid.substring(0, 16)}...
+          <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', marginTop: '2px', fontFamily: 'var(--font-mono)' }}>
+            UUID: {session.sessionUuid.substring(0, 16)}…
           </div>
         )}
       </div>
@@ -149,12 +139,12 @@ export const SessionCard: React.FC<SessionCardProps> = ({
           {/* Resume / Pause — controlled by runtimeState, not lifecycle status */}
           {!isTerminated && (
             isRuntimeActive ? (
-              <Button variant="secondary" size="sm" onClick={onPause} title="Pause runtime">
-                <Square size={14} className="nx-text-warning" /> Pause
+              <Button variant="secondary" size="sm" onClick={onPause} title="Stop Runtime — keeps workspace files" aria-label="Stop Runtime — keeps workspace files">
+                <Square size={14} className="nx-text-warning" /> Stop Runtime
               </Button>
             ) : (
-              <Button variant="secondary" size="sm" onClick={onResume} title="Resume runtime">
-                <Play size={14} className="nx-text-success" /> Resume
+              <Button variant="secondary" size="sm" onClick={onResume} title="Start preview server">
+                <Play size={14} className="nx-text-success" /> Start Preview
               </Button>
             )
           )}
@@ -180,10 +170,11 @@ export const SessionCard: React.FC<SessionCardProps> = ({
               variant="secondary"
               size="sm"
               onClick={onTerminate}
-              title="Terminate session"
+              title="Delete workspace and end session"
+              aria-label="Delete workspace and end session"
               className="nx-text-danger"
             >
-              <XCircle size={14} />
+              <XCircle size={14} /> Delete workspace
             </Button>
           )}
 

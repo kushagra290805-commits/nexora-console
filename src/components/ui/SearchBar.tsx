@@ -9,19 +9,20 @@ interface SearchBarProps {
   className?: string;
 }
 
-export const SearchBar: React.FC<SearchBarProps> = ({ value, onChange, placeholder = 'Search...' }) => {
+export const SearchBar: React.FC<SearchBarProps> = ({ value, onChange, placeholder = 'Search...', className = '' }) => {
   return (
-    <div >
-      <div >
-        <Search size={18}  />
+    <div className={`nx-search-bar-wrap ${className}`.trim()}>
+      <div className="nx-search-bar-icon">
+        <Search size={15} />
       </div>
       <Input
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        
+        aria-label={placeholder}
       />
     </div>
   );
 };
+

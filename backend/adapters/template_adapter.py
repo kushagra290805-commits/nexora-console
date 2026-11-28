@@ -1,5 +1,8 @@
+import logging
 from typing import List, Dict, Any, Optional
 from .odoo_client import get_odoo_client
+
+logger = logging.getLogger("api")
 
 
 class TemplateAdapter:
@@ -34,28 +37,42 @@ class TemplateAdapter:
 
     def get_all_templates(self, search: str = None) -> Dict[str, Any]:
         client = get_odoo_client()
+        if not client.is_connected():
+            return {'data': [], 'total': 0, 'error': 'Odoo backend is disconnected'}
+
         frontend_domain = []
         backend_domain = []
         if search:
             frontend_domain.append(['name', 'ilike', search])
             backend_domain.append(['name', 'ilike', search])
 
-        frontend_records = client.search_read(self.FRONTEND_MODEL, frontend_domain, self.FRONTEND_FIELDS)
-        backend_records = client.search_read(self.BACKEND_MODEL, backend_domain, self.BACKEND_FIELDS)
-
         templates = []
-        for r in frontend_records:
-            templates.append(self._to_dto(r, 'frontend'))
-        for r in backend_records:
-            templates.append(self._to_dto(r, 'backend'))
+        try:
+            frontend_records = client.search_read(self.FRONTEND_MODEL, frontend_domain, self.FRONTEND_FIELDS)
+            for r in frontend_records:
+                templates.append(self._to_dto(r, 'frontend'))
+        except Exception as e:
+            logger.warning(f"Failed to query frontend templates: {e}")
+
+        try:
+            backend_records = client.search_read(self.BACKEND_MODEL, backend_domain, self.BACKEND_FIELDS)
+            for r in backend_records:
+                templates.append(self._to_dto(r, 'backend'))
+        except Exception as e:
+            logger.warning(f"Failed to query backend templates: {e}")
 
         return {'data': templates, 'total': len(templates)}
 
     def get_template(self, template_id: int, template_type: str) -> Optional[Dict[str, Any]]:
         client = get_odoo_client()
+        if not client.is_connected():
+            return None
         model = self.FRONTEND_MODEL if template_type == 'frontend' else self.BACKEND_MODEL
         fields = self.FRONTEND_FIELDS if template_type == 'frontend' else self.BACKEND_FIELDS
-        records = client.read(model, [template_id], fields)
-        if records:
-            return self._to_dto(records[0], template_type)
+        try:
+            records = client.read(model, [template_id], fields)
+            if records:
+                return self._to_dto(records[0], template_type)
+        except Exception as e:
+            logger.warning(f"Failed to read template {template_id}: {e}")
         return None

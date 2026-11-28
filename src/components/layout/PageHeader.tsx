@@ -8,12 +8,13 @@ interface PageHeaderProps {
 
 export const PageHeader: React.FC<PageHeaderProps> = ({ title, description, actions }) => {
   return (
-    <div >
-      <div>
-        <h1 >{title}</h1>
-        {description && <p >{description}</p>}
+    <div className="nx-page-header">
+      <div className="nx-page-header-info">
+        <h1 className="nx-page-title">{title}</h1>
+        {description && <p className="nx-page-subtitle">{description}</p>}
       </div>
-      {actions && <div >{actions}</div>}
+      {actions && <div className="nx-page-header-actions">{actions}</div>}
     </div>
   );
 };
+

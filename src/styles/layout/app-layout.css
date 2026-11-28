@@ -2,7 +2,7 @@
   display: flex;
   height: 100vh;
   width: 100%;
-  background-color: var(--bg-tertiary);
+  background-color: var(--bg-primary);
   color: var(--text-primary);
   overflow: hidden;
 }
@@ -11,7 +11,9 @@
   flex: 1;
   display: flex;
   flex-direction: column;
+  min-width: 0;
   overflow: hidden;
+  background-color: var(--bg-primary);
 }
 
 .nx-content-area {
@@ -21,16 +23,98 @@
   position: relative;
 }
 
+.nx-content-area--flush {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 768px) {
+  .nx-content-area:not(.nx-content-area--flush) {
+    padding: var(--space-4);
+  }
+}
+
+.nx-page-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 1280px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.nx-page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.nx-page-header-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nx-page-title {
+  font-size: var(--text-2xl);
+  font-weight: var(--font-semibold);
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.nx-page-subtitle,
+.nx-page-desc {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
 .nx-header-left {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-3);
+  min-width: 0;
 }
 
 .nx-header-right {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-2);
+}
+
+.nx-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nx-breadcrumb-link {
+  color: var(--text-secondary);
+  transition: color 150ms ease;
+}
+
+.nx-breadcrumb-link:hover {
+  color: var(--text-primary);
+}
+
+.nx-breadcrumb-current {
+  color: var(--text-primary);
+  font-weight: var(--font-medium);
+}
+
+.nx-breadcrumb-sep {
+  color: var(--text-tertiary);
+  flex-shrink: 0;
 }
 
 .nx-menu-btn {
@@ -39,8 +123,9 @@
   justify-content: center;
   color: var(--text-secondary);
   border-radius: var(--radius-md);
-  padding: var(--space-2);
-  transition: background-color 0.2s ease;
+  width: 32px;
+  height: 32px;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
 .nx-menu-btn:hover {
@@ -49,43 +134,76 @@
 }
 
 .nx-brand-logo {
-  width: 32px;
-  height: 32px;
-  background-color: var(--accent);
+  width: 28px;
+  height: 28px;
+  background-color: var(--primary);
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-md);
-  font-weight: 800;
+  font-weight: 700;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.nx-brand-text {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.nx-brand-name {
+  font-weight: var(--font-semibold);
+  font-size: 15px;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.nx-brand-tag {
+  font-size: 11px;
+  font-weight: var(--font-medium);
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .nx-search-btn {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: 6px 12px;
-  background-color: var(--surface-hover);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  gap: var(--space-2);
+  padding: 5px 10px;
+  background-color: var(--bg-primary);
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-md);
   color: var(--text-secondary);
-  font-size: var(--text-sm);
-  transition: all 0.2s ease;
-  width: 240px;
+  font-size: var(--text-xs);
+  transition: border-color 150ms ease, color 150ms ease;
+  width: 210px;
+}
+
+@media (max-width: 640px) {
+  .nx-search-btn {
+    width: auto;
+  }
+  .nx-search-btn span,
+  .nx-search-btn kbd {
+    display: none;
+  }
 }
 
 .nx-search-btn:hover {
-  background-color: var(--surface);
-  border-color: var(--border-focus);
+  border-color: var(--text-tertiary);
   color: var(--text-primary);
 }
 
 .nx-search-btn kbd {
   margin-left: auto;
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  background-color: var(--surface-elevated);
-  padding: 2px 6px;
+  font-size: 10px;
+  background-color: var(--bg-secondary);
+  color: var(--text-tertiary);
+  padding: 1px 5px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
 }
@@ -97,3 +215,4 @@
   height: 100%;
   width: 100%;
 }
+

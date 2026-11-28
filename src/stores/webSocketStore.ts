@@ -107,6 +107,7 @@ export const useWebSocketStore = create<WebSocketStore>((set, get) => {
       };
 
       ws.onclose = () => {
+        if (get().ws !== ws) return;
         set({ connected: false, ws: null });
         scheduleReconnect();
       };

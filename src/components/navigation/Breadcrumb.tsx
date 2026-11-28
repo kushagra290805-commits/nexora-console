@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 export interface BreadcrumbItem {
   label: string;
@@ -8,17 +9,18 @@ export interface BreadcrumbItem {
 
 export const Breadcrumb: React.FC<{ items: BreadcrumbItem[] }> = ({ items }) => {
   return (
-    <nav aria-label="breadcrumb" >
+    <nav aria-label="breadcrumb" className="nx-breadcrumb">
       {items.map((item, index) => (
         <React.Fragment key={index}>
           {item.href ? (
-            <a href={item.href} >{item.label}</a>
+            <Link to={item.href} className="nx-breadcrumb-link">{item.label}</Link>
           ) : (
-            <span >{item.label}</span>
+            <span className="nx-breadcrumb-current">{item.label}</span>
           )}
-          {index < items.length - 1 && <ChevronRight size={14} />}
+          {index < items.length - 1 && <ChevronRight size={14} className="nx-breadcrumb-sep" />}
         </React.Fragment>
       ))}
     </nav>
   );
 };
+

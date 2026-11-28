@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Session } from '../../../types/session';
-import { Activity, Server, Shield, Link, Database } from 'lucide-react';
+import { Activity, Server, Shield, Database } from 'lucide-react';
 import { Badge } from '../../../components/ui/Badge';
 
 interface RuntimeStatusPanelProps {
@@ -49,15 +49,6 @@ export const RuntimeStatusPanel: React.FC<RuntimeStatusPanelProps> = ({ session 
           </span>
           <span style={{ fontSize: '12px', color: 'var(--text-primary)' }}>
             {session.builderConfigurationName || 'None'}
-          </span>
-        </div>
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: '12px', color: 'var(--text-tertiary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Link size={12} /> Services
-          </span>
-          <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-            PostgreSQL, Redis
           </span>
         </div>
 

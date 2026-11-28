@@ -1,11 +1,7 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Card } from '../../components/ui/Card';
-import { StatusChip } from '../../components/ui/StatusChip';
-import { Progress } from '../../components/ui/Progress';
+
 import { Search, Plus, Briefcase, RefreshCw } from 'lucide-react';
-import { ROUTES } from '../../constants/routes';
-import { useProjects, useCreateProject, useDeleteProject } from '../../hooks/queries/useProjects';
+import { useProjects, useCreateProject } from '../../hooks/queries/useProjects';
 import { LoadingSkeleton } from '../../components/feedback/LoadingSkeleton';
 import { Button } from '../../components/ui/Button';
 import type { Project } from '../../types/project';
@@ -13,7 +9,6 @@ import toast from 'react-hot-toast';
 import { ProjectCard } from './components/ProjectCard';
 
 export const Projects = () => {
-  const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [showCreate, setShowCreate] = useState(false);
@@ -26,7 +21,6 @@ export const Projects = () => {
   });
 
   const createProject = useCreateProject();
-  const deleteProject = useDeleteProject();
 
   const projects: Project[] = data?.data || [];
 
@@ -43,16 +37,7 @@ export const Projects = () => {
     }
   };
 
-  const handleDelete = async (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    if (!confirm('Delete this project?')) return;
-    try {
-      await deleteProject.mutateAsync(id);
-      toast.success('Project deleted');
-    } catch {
-      toast.error('Failed to delete project');
-    }
-  };
+
 
   if (isLoading) return (
     <div className="nx-projects animate-fade-in">

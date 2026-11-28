@@ -161,54 +161,10 @@
 
 /* Scale-up animation for dialogs */
 @keyframes scaleUp {
-  from { opacity: 0; transform: scale(0.95); }
+  from { opacity: 0; transform: scale(0.97); }
   to { opacity: 1; transform: scale(1); }
 }
 .animate-scale-up {
-  animation: scaleUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: scaleUp 0.16s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-
-.nx-dialog {
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-lg);
-  width: 100%;
-  max-width: 500px;
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.nx-dialog-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--border);
-}
-
-.nx-dialog-title {
-  font-size: var(--text-lg);
-  font-weight: var(--font-semibold);
-  color: var(--text-primary);
-}
-
-.nx-dialog-close {
-  color: var(--text-secondary);
-  padding: var(--space-1);
-  border-radius: var(--radius-sm);
-  transition: all 0.2s;
-}
-
-.nx-dialog-close:hover {
-  background-color: var(--surface-hover);
-  color: var(--text-primary);
-}
-
-.nx-dialog-body {
-  padding: var(--space-5);
-  overflow-y: auto;
-}

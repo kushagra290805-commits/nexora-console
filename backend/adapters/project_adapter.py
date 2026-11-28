@@ -20,33 +20,54 @@ class ProjectAdapter:
             'updatedAt': str(record.get('write_date', '')),
         }
 
-    def get_all_projects(self, search: str = None, status: str = None) -> Dict[str, Any]:
+    def _apply_role_domain(self, domain: List[Any], current_user: Dict[str, Any]) -> List[Any]:
+        role = current_user.get('role', 'none')
+        uid = current_user.get('uid')
+        if role in ('super_admin', 'admin'):
+            return domain
+        elif role == 'developer':
+            client = get_odoo_client()
+            assigned_project_ids = client.call('nexora.project', 'get_assigned_project_ids', [uid])
+            domain.append(['id', 'in', assigned_project_ids])
+            return domain
+        elif role == 'viewer':
+            # CLIENT AUTHORIZATION CONTRACT NOT YET IMPLEMENTED
+            # We do not invent a partner_id relationship if the Console JWT doesn't support it.
+            domain.append(['id', '=', 0])
+            return domain
+        else:
+            domain.append(['id', '=', 0])
+            return domain
+
+    def get_all_projects(self, search: str = None, status: str = None, current_user: Dict[str, Any] = None) -> Dict[str, Any]:
         client = get_odoo_client()
         domain = []
         if search:
             domain.append(['name', 'ilike', search])
         if status:
             domain.append(['status', '=', status])
+        if current_user:
+            domain = self._apply_role_domain(domain, current_user)
         records = client.search_read(self.MODEL, domain, self.FIELDS, order='create_date desc')
         total = client.count(self.MODEL, domain)
         return {'data': [self._to_dto(r) for r in records], 'total': total}
 
-    def get_project(self, project_id: int) -> Optional[Dict[str, Any]]:
+    def get_project(self, project_id: int, current_user: Dict[str, Any] = None) -> Optional[Dict[str, Any]]:
         client = get_odoo_client()
-        records = client.read(self.MODEL, [project_id], self.DETAIL_FIELDS)
+        domain = [['id', '=', project_id]]
+        if current_user:
+            domain = self._apply_role_domain(domain, current_user)
+        records = client.search_read(self.MODEL, domain, self.DETAIL_FIELDS)
         if records:
             return self._to_dto(records[0])
         return None
 
-    def create_project(self, data: Dict[str, Any]) -> Dict[str, Any]:
+    def create_project(self, data: Dict[str, Any], user_id: int) -> Dict[str, Any]:
         client = get_odoo_client()
-        vals = {
-            'name': data.get('name', 'New Project'),
-        }
-        if data.get('status'):
-            vals['status'] = data['status']
-        new_id = client.create(self.MODEL, vals)
-        return self.get_project(new_id)
+        
+        # Existing Odoo business owner commits the complete bundle atomically.
+        result = client.call(self.MODEL, 'create_with_request', [data, user_id])
+        return self.get_project(result['project_id'])
 
     def update_project(self, project_id: int, data: Dict[str, Any]) -> bool:
         client = get_odoo_client()
@@ -59,3 +80,14 @@ class ProjectAdapter:
     def delete_project(self, project_id: int) -> bool:
         client = get_odoo_client()
         return client.unlink(self.MODEL, [project_id])
+
+    def verify_project_access(self, project_id: int, user_id: int, role: Optional[str] = None) -> bool:
+        if role in ('super_admin', 'admin'):
+            return True
+        if role == 'developer':
+            client = get_odoo_client()
+            try:
+                return client.call(self.MODEL, 'check_developer_access', [project_id, user_id])
+            except Exception:
+                return False
+        return False

@@ -12,11 +12,15 @@ export const useSessions = (params?: { search?: string; status?: string }) => {
 };
 
 export const useSession = (id: string) => {
-  return useQuery({
+  const query = useQuery({
     queryKey: [QUERY_KEYS.SESSIONS, id],
-    queryFn: () => sessionRepository.getSession(id),
+    queryFn: ({ signal }) => sessionRepository.getSession(id, signal),
     enabled: !!id,
+    refetchInterval: 5000,
   });
+  // Cached data can describe a prior canonical version while refresh runs.
+  const current = query.data?.id === id ? query.data : undefined;
+  return { ...query, data: current && (query.isFetching || query.isError) ? { ...current, review: null } : current };
 };
 
 export const useBuilderConfigurations = () => {

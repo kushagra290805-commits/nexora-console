@@ -81,6 +81,8 @@ export interface Session {
   name: string;
   /** Project name or identifier (stored as plain text in Odoo, not a FK) */
   projectId: string;
+  /** Existing backend DTO's explicit project FK; never infer ownership from projectId text. */
+  projectRecordId?: string | null;
   sessionUuid?: string;
   startedAt: string;
   closedAt?: string;
@@ -96,7 +98,22 @@ export interface Session {
   builderConfigurationId?: string;
   builderConfigurationName?: string;
   notes?: string;
+  activeVersionId?: string | null;
+  review?: {decision: 'accepted'|'rejected'|'failed'; reason: string; contract_valid: boolean; simulated?: boolean;
+    applies_to_current_artifact?: boolean; canonical_version_id?: string; canonical_snapshot_hash?: string;
+    artifact_review_state?: 'reviewed_accepted'|'reviewed_rejected'|'unevaluated'|null; artifact_identity?: string|null;
+    reviewed_attempt?: number; findings_truncated?: boolean; historical_budget_marker?:boolean; last_reviewed_attempt?:number;
+    findings_source?: 'supervisor'|'deterministic_validation'|'unavailable'|null;
+    findings?: {requirement_code:string;page:string;section:string;correction:string;observed_result:string}[]} | null;
 }
+
+export const isCurrentReviewApplicable = (review: Session['review'], versionId: string | null | undefined): review is NonNullable<Session['review']> =>
+  review?.applies_to_current_artifact === true && !!versionId && review.canonical_version_id === versionId &&
+  /^[a-f0-9]{64}$/.test(review.canonical_snapshot_hash || '') && /^[a-f0-9]{64}$/.test(review.artifact_identity || '');
+
+export const isCurrentArtifactApproved = (review: Session['review'], versionId: string | null | undefined): boolean =>
+  isCurrentReviewApplicable(review, versionId) &&
+  review.decision === 'accepted' && review.contract_valid === true && review.artifact_review_state === 'reviewed_accepted';
 
 export interface SessionListResponse {
   data: Session[];
@@ -111,7 +128,18 @@ export interface BuilderConfiguration {
   status: 'draft' | 'locked' | 'archived';
   environment: 'development' | 'testing' | 'production';
   description: string;
+  /** Existing canonical metadata validation only; full readiness is not attested. */
+  metadataValidation?: { status: 'valid' | 'invalid' | 'unknown'; reason?: string };
 }
+
+export const getConfigurationSelectionIssue = (configuration?: BuilderConfiguration): string | null => {
+  if (!configuration) return 'Selected configuration is unavailable. Refresh configurations and choose explicitly.';
+  if (configuration.metadataValidation?.status === 'valid') return null;
+  if (configuration.metadataValidation?.status === 'invalid') {
+    return `${configuration.metadataValidation.reason || 'Configuration metadata was rejected.'} Review it in Odoo or choose another configuration.`;
+  }
+  return 'Configuration metadata is unverified. Refresh configurations before choosing.';
+};
 
 export interface BuilderConfigurationListResponse {
   data: BuilderConfiguration[];

@@ -6,15 +6,17 @@
 
 .nx-sessions-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-3);
   margin-bottom: var(--space-4);
 }
 
 .nx-sessions-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
-  gap: var(--space-6);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  gap: var(--space-5);
 }
 
 .nx-session-card {
@@ -25,6 +27,9 @@
   flex-direction: column;
   box-shadow: var(--shadow-sm);
   transition: all 0.2s ease;
+  container-type: inline-size;
+  container-name: session-card;
+  overflow: hidden;
 }
 
 .nx-session-card:hover {
@@ -36,31 +41,91 @@
   padding: var(--space-4);
   border-bottom: 1px solid var(--border);
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
   align-items: flex-start;
+  gap: var(--space-3);
 }
 
 .nx-session-title-area {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  min-width: 0;
+  width: 100%;
+  flex: 1 1 auto;
 }
 
 .nx-session-title {
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
   font-weight: var(--font-semibold);
   color: var(--text-primary);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-2);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.35;
 }
 
 .nx-session-subtitle {
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   color: var(--text-secondary);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1) var(--space-2);
+}
+
+.nx-session-badges {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+
+@media (min-width: 520px) {
+  .nx-session-header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .nx-session-badges {
+    flex-direction: column;
+    align-items: flex-end;
+    flex-shrink: 0;
+    gap: 4px;
+  }
+}
+
+@container session-card (max-width: 399px) {
+  .nx-session-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .nx-session-badges {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+}
+
+@container session-card (min-width: 400px) {
+  .nx-session-header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .nx-session-badges {
+    flex-direction: column;
+    align-items: flex-end;
+    flex-shrink: 0;
+    gap: 4px;
+  }
 }
 
 .nx-session-body {
@@ -134,8 +199,11 @@
   border-bottom-left-radius: var(--radius-xl);
   border-bottom-right-radius: var(--radius-xl);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: auto;
 }
 
 .nx-session-collaborators {
@@ -164,5 +232,8 @@
 
 .nx-session-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
+  width: 100%;
 }

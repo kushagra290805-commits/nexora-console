@@ -7,10 +7,12 @@
 
 body {
   font-family: var(--font-sans);
+  font-size: var(--text-base);
   background-color: var(--bg-primary);
   color: var(--text-primary);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 button, input, select, textarea {
@@ -24,6 +26,15 @@ button {
   border: none;
 }
 
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
 a {
   color: inherit;
   text-decoration: none;
@@ -32,3 +43,63 @@ a {
 ul, ol {
   list-style: none;
 }
+
+/* Shared layout & utility helpers */
+.nx-mr-1 { margin-right: 0.25rem; }
+.nx-mr-2 { margin-right: 0.5rem; }
+.nx-ml-1 { margin-left: 0.25rem; }
+.nx-ml-2 { margin-left: 0.5rem; }
+.nx-mt-1 { margin-top: 0.25rem; }
+.nx-mt-2 { margin-top: 0.5rem; }
+.nx-mt-4 { margin-top: 1rem; }
+.nx-mt-6 { margin-top: 1.5rem; }
+.nx-mb-2 { margin-bottom: 0.5rem; }
+.nx-mb-4 { margin-bottom: 1rem; }
+.nx-mb-6 { margin-bottom: 1.5rem; }
+.nx-py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+.nx-py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+.nx-py-8 { padding-top: 2rem; padding-bottom: 2rem; }
+.nx-py-10 { padding-top: 2.5rem; padding-bottom: 2.5rem; }
+.nx-py-12 { padding-top: 3rem; padding-bottom: 3rem; }
+.nx-p-0 { padding: 0; }
+.nx-p-1 { padding: 0.25rem; }
+.nx-gap-1 { gap: 0.25rem; }
+.nx-gap-2 { gap: 0.5rem; }
+.nx-gap-3 { gap: 0.75rem; }
+.nx-gap-4 { gap: 1rem; }
+
+.nx-text-primary { color: var(--text-primary); }
+.nx-text-secondary { color: var(--text-secondary); }
+.nx-text-tertiary { color: var(--text-tertiary); }
+.nx-text-success { color: var(--success); }
+.nx-text-warning { color: var(--warning); }
+.nx-text-danger { color: var(--danger); }
+.nx-text-blue { color: var(--accent); }
+.nx-text-purple { color: var(--purple); }
+
+@keyframes nxSpin {
+  to { transform: rotate(360deg); }
+}
+
+.nx-spin,
+.nx-animate-spin,
+.animate-spin {
+  animation: nxSpin 1s linear infinite;
+}
+
+@keyframes nxPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.animate-pulse {
+  animation: nxPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.nx-skeleton {
+  background: linear-gradient(90deg, var(--bg-tertiary) 25%, var(--surface-hover) 50%, var(--bg-tertiary) 75%);
+  background-size: 200% 100%;
+  animation: nxPulse 1.5s ease-in-out infinite;
+  border-radius: var(--radius-sm);
+}
+

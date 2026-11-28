@@ -11,8 +11,8 @@ export interface ModalProps {
 export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }) => {
   if (!isOpen) return null;
   return (
-    <div  onClick={onClose} role="dialog" aria-modal="true">
-      <div  onClick={e => e.stopPropagation()}>
+    <div className="modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
+      <div className="modal-content" onClick={e => e.stopPropagation()}>
         {title && <h2 >{title}</h2>}
         {children}
       </div>

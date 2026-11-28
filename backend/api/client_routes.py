@@ -20,7 +20,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool, ConfigDict
 
 from adapters.odoo_client import get_odoo_client
 
@@ -80,10 +80,12 @@ def _call_client_api(method: str, args: list, timeout: float = 30.0) -> dict:
 class LeadInput(BaseModel):
     """Explicit field whitelist for lead creation — nothing else is read
     from the request, and no model/method/db fields exist on this model."""
+    model_config = ConfigDict(extra='forbid')
     name: str = Field(..., min_length=1, max_length=200)
     email: Optional[str] = Field(None, max_length=200)
     phone: Optional[str] = Field(None, max_length=100)
     message: Optional[str] = Field(None, max_length=4000)
+    consent: StrictBool
 
 
 @client_router.get("/whoami")

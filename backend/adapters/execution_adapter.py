@@ -25,12 +25,25 @@ class ExecutionAdapter:
             # generation is minutes-scale, so this delegation uses the
             # per-call timeout override (default transport timeout is
             # for ordinary reads).
-            client.call(
+            result = client.call(
                 'nexora.builder_session',
                 'action_run_generation',
                 [[session_id]],
                 timeout=1200.0,
             )
-            return {"status": "success", "action": "execute"}
+            if isinstance(result, dict):
+                review = result.get('review') or {}
+                if result.get('status') == 'error' and result.get('error_code') == 'canonical_persistence_failed':
+                    persistence = result.get('persistence') or {}
+                    return {'status': 'error', 'error_code': 'canonical_persistence_failed',
+                            'error': 'Canonical artifact persistence failed; generation did not complete.',
+                            'review': review,
+                            'persistence': {key: persistence[key] for key in (
+                                'status', 'phase', 'previous_version_id', 'artifact_identity',
+                                'business_commit_confirmed') if key in persistence}}
+                if result.get('status') == 'success' and review.get('decision') == 'accepted' and review.get('contract_valid') is True:
+                    return {"status": "success", "action": "execute", "review": review}
+                return {"status":"error","error":"Supervisor review failed or is unverified; artifact retained.","review":review}
+            return {"status":"error","error":"Supervisor acceptance is unverified."}
         except Exception as e:
             return {"status": "error", "error": str(e)}

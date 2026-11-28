@@ -23,7 +23,7 @@ export const PatchApprovalModal: React.FC<PatchApprovalModalProps> = ({
     try {
       const res = await assistantRepository.approvePatch(sessionId, filePath, patchContent);
       if (res.status === 'success') {
-        toast.success('Patch applied and checkpointed successfully', { id: toastId });
+        toast.success('Patch applied successfully', { id: toastId });
         onApprove();
       } else {
         toast.error('Failed to apply patch: ' + res.error, { id: toastId });

@@ -224,15 +224,14 @@ export class PasteNodeCommand implements ICommand {
 export const builderCommands = {
   executeCommand: (command: ICommand) => {
     command.execute();
-    useBuilderStore.getState().pushUndo(command);
   },
   
   undo: () => {
-    useBuilderStore.getState().popUndo();
+    // Deprecated: canonical history is managed via workspaceRepository
   },
   
   redo: () => {
-    useBuilderStore.getState().popRedo();
+    // Deprecated: canonical history is managed via workspaceRepository
   },
 
   generateProject: () => {

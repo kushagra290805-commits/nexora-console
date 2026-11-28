@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 from api.routes import router, public_router
 from api.ws import router as ws_router
 from api.client_routes import client_router
+from api.consultation_routes import public_consultations, admin_consultations
 from config.settings import settings
 
 import instrument_backend
@@ -25,7 +26,7 @@ app = FastAPI(
 # a wildcard origin — the explicit allow-list from settings is the contract.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS,
+    allow_origins=list(dict.fromkeys(settings.CORS_ORIGINS+settings.PUBLIC_WEBSITE_ORIGINS)),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -53,6 +54,8 @@ from security.auth import get_current_user
 app.include_router(router, prefix="/api/v1", tags=["API v1"],
                    dependencies=[Depends(get_current_user)])
 app.include_router(public_router, prefix="/api/v1", tags=["Auth & Health"])
+app.include_router(public_consultations,prefix='/api/v1',tags=['Agency consultation'])
+app.include_router(admin_consultations,prefix='/api/v1',tags=['Agency administrator intake'])
 # Phase 47.35: client-facing routes within the SAME canonical boundary.
 # These use the CLIENT token credential (per-environment API token,
 # validated Odoo-side) — NOT the console JWT dependency; the two
@@ -60,3 +63,9 @@ app.include_router(public_router, prefix="/api/v1", tags=["Auth & Health"])
 # authenticate client routes and vice versa).
 app.include_router(client_router, prefix="/api/v1/client", tags=["Client API"])
 app.include_router(ws_router, tags=["WebSocket"])
+
+@app.on_event("startup")
+async def startup_event():
+    import builtins
+    import asyncio
+    builtins._fastapi_loop = asyncio.get_running_loop()

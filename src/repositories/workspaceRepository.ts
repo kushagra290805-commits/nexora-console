@@ -1,6 +1,6 @@
 import { apiClient } from '../api/client';
 
-export type WorkspaceState = 'AVAILABLE' | 'FEATURE_UNAVAILABLE' | 'NOT_FOUND' | 'NETWORK_ERROR' | 'PERMISSION_DENIED';
+export type WorkspaceState = 'AVAILABLE' | 'FEATURE_UNAVAILABLE' | 'NOT_FOUND' | 'NETWORK_ERROR' | 'PERMISSION_DENIED' | 'SAVE_REAUTH_REQUIRED';
 
 export interface WorkspaceNode {
   id: string;
@@ -25,6 +25,43 @@ export interface PreviewStatus {
   health: string;
 }
 
+export interface ThemeColors {
+  primary?: string;
+  secondary?: string;
+  accent?: string;
+  background?: string;
+  surface?: string;
+  foreground?: string;
+  border?: string;
+  muted?: string;
+  card?: string;
+  primary_foreground?: string;
+  [key: string]: string | undefined;
+}
+
+export interface ThemeTokens {
+  palette_family?: string;
+  colors?: ThemeColors;
+  font_heading?: string;
+  font_body?: string;
+  font_pair?: string;
+  density?: 'compact' | 'standard' | 'airy';
+  corner_style?: 'sharp' | 'soft' | 'rounded';
+  depth_level?: 'flat' | 'subtle' | 'elevated';
+  [key: string]: any;
+}
+
+export interface WorkspaceComposition {
+  uuid: string;
+  version_uuid: string;
+  version_number: number;
+  component_tree_data: any;
+  layout_data: any;
+  theme_data?: ThemeTokens;
+  can_undo?: boolean;
+  can_redo?: boolean;
+}
+
 export class WorkspaceError extends Error {
   constructor(public state: WorkspaceState, message: string) {
     super(message);
@@ -42,6 +79,28 @@ export const mapErrorState = (err: any): WorkspaceState => {
     }
   }
   return 'NETWORK_ERROR';
+};
+
+/**
+ * Produce a user-safe message from an axios/Error. Only short backend validation
+ * strings (4xx) are surfaced; 5xx, network and unstructured failures get generic text.
+ */
+export const extractErrorMessage = (err: any, fallback: string): string => {
+  const status = err?.response?.status;
+  if (!err?.response) {
+    return err instanceof Error && err.name !== 'AxiosError' && err.message && err.message.length <= 200 && !/\n|Traceback/.test(err.message)
+      ? err.message
+      : `${fallback}: could not reach the server.`;
+  }
+  if (status >= 500) return `${fallback}: the server could not process the request.`;
+  const detail = err.response?.data?.detail;
+  let msg = '';
+  if (typeof detail === 'string') msg = detail;
+  else if (Array.isArray(detail)) {
+    msg = detail.map((d: any) => (typeof d?.msg === 'string' ? d.msg : '')).filter(Boolean).join('; ');
+  }
+  if (!msg || /Traceback/.test(msg)) return fallback;
+  return msg.length > 300 ? msg.slice(0, 300) + '…' : msg;
 };
 
 export const workspaceRepository = {
@@ -67,6 +126,9 @@ export const workspaceRepository = {
     try {
       await apiClient.put(`/sessions/${sessionId}/files/content`, { path, content });
     } catch (err: any) {
+      if (err.response?.status === 428 && err.response.data?.detail?.code === 'SAVE_REAUTH_REQUIRED') {
+        throw new WorkspaceError('SAVE_REAUTH_REQUIRED', 'Sign in again to save. Your draft stays open.');
+      }
       throw new WorkspaceError(mapErrorState(err), err.response?.data?.detail || err.message);
     }
   },
@@ -95,12 +157,66 @@ export const workspaceRepository = {
     }
   },
 
-  getPreviewStatus: async (sessionId: string): Promise<PreviewStatus> => {
+  getPreviewStatus: async (sessionId: string, signal?: AbortSignal): Promise<PreviewStatus> => {
     try {
-      const res = await apiClient.get(`/sessions/${sessionId}/preview`);
+      const res = await apiClient.get(`/sessions/${sessionId}/preview`, {
+        signal,
+        ...(signal ? { headers: { 'X-Suppress-Toast': 'true' } } : {}),
+      });
       return res.data;
     } catch (err: any) {
       throw new WorkspaceError(mapErrorState(err), err.response?.data?.detail || err.message);
+    }
+  },
+
+  getComposition: async (sessionId: string): Promise<WorkspaceComposition> => {
+    try {
+      const res = await apiClient.get(`/sessions/${sessionId}/composition`);
+      return res.data?.data || res.data;
+    } catch (err: any) {
+      throw new WorkspaceError(mapErrorState(err), err.response?.data?.detail || err.message);
+    }
+  },
+
+  mutateComposition: async (sessionId: string, instanceId: string, property: string, value: string): Promise<void> => {
+    try {
+      await apiClient.post(`/sessions/${sessionId}/composition/mutate`, {
+        instance_id: instanceId,
+        property,
+        value
+      }, {
+        headers: {
+          'X-Suppress-Toast': 'true'
+        }
+      });
+    } catch (err: any) {
+      throw new WorkspaceError(mapErrorState(err), extractErrorMessage(err, 'Mutation failed'));
+    }
+  },
+
+  mutateThemeToken: async (sessionId: string, property: string, value: string): Promise<void> => {
+    return workspaceRepository.mutateComposition(sessionId, 'theme', property, value);
+  },
+
+  undoComposition: async (sessionId: string): Promise<void> => {
+    try {
+      const res = await apiClient.post(`/sessions/${sessionId}/composition/undo`, undefined, {
+        headers: { 'X-Suppress-Toast': 'true' }
+      });
+      if (res.data?.error) throw new Error(String(res.data.error));
+    } catch (err: any) {
+      throw new WorkspaceError(mapErrorState(err), extractErrorMessage(err, 'Undo failed'));
+    }
+  },
+
+  redoComposition: async (sessionId: string): Promise<void> => {
+    try {
+      const res = await apiClient.post(`/sessions/${sessionId}/composition/redo`, undefined, {
+        headers: { 'X-Suppress-Toast': 'true' }
+      });
+      if (res.data?.error) throw new Error(String(res.data.error));
+    } catch (err: any) {
+      throw new WorkspaceError(mapErrorState(err), extractErrorMessage(err, 'Redo failed'));
     }
   }
 };

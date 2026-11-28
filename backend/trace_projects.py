@@ -1,3 +1,4 @@
+import os
 import time
 import requests
 
@@ -5,8 +6,8 @@ def trace_projects():
     # Login
     print("Logging in...")
     login_res = requests.post("http://localhost:8001/api/v1/auth/login", json={
-        "username": "kushagra290805@gmail.com",
-        "password": "Admin@123"
+        "username": os.getenv("TEST_USERNAME", ""),
+        "password": os.getenv("TEST_PASSWORD", "")
     })
     token = login_res.json().get("access_token")
     headers = {"Authorization": f"Bearer {token}"}

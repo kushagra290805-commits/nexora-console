@@ -8,6 +8,8 @@ import { useAIStore } from '../../stores/aiStore';
 import { useOperationsStore } from '../../stores/operationsStore';
 import { useLifecycleStore } from '../../stores/lifecycleStore';
 import { useWebSocketStore } from '../../stores/webSocketStore';
+import { useDashboardMetrics } from '../../hooks/queries/useAIOperations';
+import toast from 'react-hot-toast';
 import type { ProjectState } from '../../lifecycle/projectStateEngine';
 
 export const MissionControlView = () => {
@@ -18,6 +20,22 @@ export const MissionControlView = () => {
   const { retryQueue } = useOperationsStore();
   const { projectStates } = useLifecycleStore();
   const { connected } = useWebSocketStore();
+  const { data: dashboardMetrics, isLoading: isMetricsLoading } = useDashboardMetrics();
+
+  const handleDownloadLogs = () => {
+    if (events.length === 0) {
+      toast.error('No events recorded in stream to download');
+      return;
+    }
+    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(events, null, 2));
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.setAttribute('href', dataStr);
+    downloadAnchor.setAttribute('download', `mission-control-events-${Date.now()}.json`);
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+    toast.success('Downloaded live event log');
+  };
 
   useEffect(() => {
     const unsubscribeAll = [
@@ -65,7 +83,7 @@ export const MissionControlView = () => {
           <p className="nx-page-desc">Centralized overview of all AI operations, system health, and running pipelines.</p>
         </div>
         <div className="nx-ops-header-actions">
-          <Button variant="secondary">Download Logs</Button>
+          <Button variant="secondary" onClick={handleDownloadLogs}>Download Logs</Button>
         </div>
       </div>
 
@@ -94,9 +112,13 @@ export const MissionControlView = () => {
         <Card className="nx-ops-kpi">
           <div className="nx-ops-kpi-icon bg-green-light text-success"><Coins size={20} /></div>
           <div className="nx-ops-kpi-content">
-            <span className="nx-ops-kpi-label">Token Usage (24h)</span>
-            <span className="nx-ops-kpi-value" style={{ fontSize: '14px', color: 'var(--text-tertiary)' }}>
-                Unavailable
+            <span className="nx-ops-kpi-label">Total AI Tokens</span>
+            <span className="nx-ops-kpi-value">
+              {isMetricsLoading
+                ? '...'
+                : dashboardMetrics?.overview?.total_tokens !== null && dashboardMetrics?.overview?.total_tokens !== undefined
+                ? Number(dashboardMetrics.overview.total_tokens).toLocaleString()
+                : 'Unavailable'}
             </span>
           </div>
         </Card>
@@ -178,10 +200,11 @@ export const MissionControlView = () => {
                       <span className="nx-ops-item-name">{(job.request.systemPrompt || job.request.prompt || 'AI Task').substring(0, 30)}...</span>
                       <Badge variant="outline" className="text-xs">{activeModel}</Badge>
                     </div>
-                    <div className="nx-ops-item-progress">
-                      <div className="nx-ops-progress-bar">
-                        <div className={`nx-ops-progress-fill ${job.state === 'Executing' ? 'bg-blue' : 'bg-purple'}`} style={{width: '75%'}}></div>
-                      </div>
+                    <div className="nx-ops-item-progress" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
+                      <Badge variant={job.state === 'Executing' ? 'default' : 'outline'} className="text-xs">
+                        {job.state || 'Queued'}
+                      </Badge>
+                      <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>In Pipeline</span>
                     </div>
                   </div>
                 ))

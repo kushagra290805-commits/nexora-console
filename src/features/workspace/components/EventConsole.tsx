@@ -15,10 +15,40 @@ export const EventConsole: React.FC<EventConsoleProps> = ({ sessionId }) => {
   const prevEventsLength = useRef(0);
 
   const sessionEvents = useMemo(() => {
+    const normalizeId = (value: unknown): string | null => {
+      if (typeof value === 'number') {
+        return Number.isSafeInteger(value) && value > 0 ? String(value) : null;
+      }
+      if (
+        typeof value === 'string' &&
+        value.length > 0 &&
+        value[0] !== '0' &&
+        !/[^0-9]/.test(value)
+      ) {
+        return value;
+      }
+      return null;
+    };
+
+    const activeId = typeof sessionId === 'string' ? normalizeId(sessionId) : null;
+    if (activeId === null) return [];
+
     return recentEvents.filter(e => {
-      if (!e.payload) return true;
-      if (e.payload.session_id) return String(e.payload.session_id) === String(sessionId);
-      return true;
+      const payload = e.payload;
+      if (
+        !payload ||
+        typeof payload !== 'object' ||
+        Array.isArray(payload) ||
+        !Object.prototype.hasOwnProperty.call(payload, 'sessionId')
+      ) {
+        return false;
+      }
+
+      const eventId = normalizeId(payload.sessionId);
+      if (eventId === null || eventId !== activeId) return false;
+
+      return !Object.prototype.hasOwnProperty.call(payload, 'session_id') ||
+        normalizeId(payload.session_id) === eventId;
     });
   }, [recentEvents, sessionId]);
 

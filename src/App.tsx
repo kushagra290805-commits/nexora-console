@@ -18,6 +18,7 @@ const WorkspaceView = lazy(() => import('./features/workspace').then(m => ({ def
 const Settings = lazy(() => import('./pages/Settings').then(m => ({ default: m.Settings })));
 const AIOperations = lazy(() => import('./pages/AIOperations'));
 const Login = lazy(() => import('./pages/Login'));
+const Consultations = lazy(() => import('./pages/Consultations'));
 
 import { ROUTES } from './constants/routes';
 
@@ -44,6 +45,8 @@ function App() {
                 <Route path={ROUTES.PRIVATE.WORKSPACE} element={<WorkspaceView />} />
                 <Route path={ROUTES.PRIVATE.SETTINGS} element={<Settings />} />
                 <Route path="/ai-operations" element={<AIOperations />} />
+                <Route path="/consultations" element={<Consultations />} />
+                <Route path="/consultations/:id" element={<Consultations />} />
                 <Route path="*" element={<Navigate to={ROUTES.PRIVATE.DASHBOARD} replace />} />
               </Route>
             </Route>

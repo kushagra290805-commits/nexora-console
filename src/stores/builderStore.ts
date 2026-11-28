@@ -3,9 +3,6 @@ import type { ProjectArchitecture } from '../types/architecture/projectArchitect
 import type { BuilderDocument } from '../types/builder/builderDocument';
 import type { BuilderNode } from '../types/builder/builderNode';
 import type { BuilderProperties } from '../types/builder/builderProperties';
-import type { ICommand } from '../commands/builderCommands';
-import type { ProjectManifest } from '../types/architecture/projectManifest';
-import { emitHistoryChanged } from '../events/workspaceEvents';
 
 export interface DragState {
   isDragging: boolean;
@@ -23,7 +20,7 @@ export interface ResizeState {
 interface BuilderState {
   activeWorkspaceId: string | null;
   activeProjectId: string | null;
-  activeManifest: ProjectManifest | null;
+  activeManifest: any | null;
   activeArchitecture: ProjectArchitecture | null;
   activeDocument: BuilderDocument | null;
   
@@ -41,8 +38,6 @@ interface BuilderState {
   activeGuides: any[];
   
   dirty: boolean;
-  undoStack: ICommand[];
-  redoStack: ICommand[];
 
   // Actions
   addNode: (node: BuilderNode, parentId: string, index?: number) => void;
@@ -57,10 +52,6 @@ interface BuilderState {
   setDragState: (state: DragState | null) => void;
   setResizeState: (state: ResizeState | null) => void;
   setInteractionMode: (mode: 'select' | 'drag' | 'resize' | 'pan') => void;
-  
-  pushUndo: (command: ICommand) => void;
-  popUndo: () => void;
-  popRedo: () => void;
 }
 
 const findNodeAndParent = (root: BuilderNode, id: string): { node: BuilderNode, parent: BuilderNode | null, index: number } | null => {
@@ -91,8 +82,6 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
   activeGuides: [],
   
   dirty: false,
-  undoStack: [],
-  redoStack: [],
 
   addNode: (node, parentId, index) => set((state) => {
     if (!state.activeDocument) return state;
@@ -104,7 +93,7 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
       } else {
         parentRes.node.children.push(node);
       }
-      return { activeDocument: doc, dirty: true, redoStack: [] };
+      return { activeDocument: doc, dirty: true };
     }
     return state;
   }),
@@ -115,7 +104,7 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
     const res = findNodeAndParent(doc, nodeId);
     if (res && res.parent) {
       res.parent.children = res.parent.children.filter((c: BuilderNode) => c.id !== nodeId);
-      return { activeDocument: doc, dirty: true, redoStack: [] };
+      return { activeDocument: doc, dirty: true };
     }
     return state;
   }),
@@ -135,7 +124,7 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
       } else {
         destRes.node.children.push(sourceRes.node);
       }
-      return { activeDocument: doc, dirty: true, redoStack: [] };
+      return { activeDocument: doc, dirty: true };
     }
     return state;
   }),
@@ -146,7 +135,7 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
     const res = findNodeAndParent(doc, nodeId);
     if (res) {
       res.node.properties = { ...res.node.properties, ...properties };
-      return { activeDocument: doc, dirty: true, redoStack: [] };
+      return { activeDocument: doc, dirty: true };
     }
     return state;
   }),
@@ -163,38 +152,9 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
   setClipboard: (nodes) => set({ clipboard: nodes }),
   setDragState: (state) => set({ dragState: state }),
   setResizeState: (state) => set({ resizeState: state }),
-  setInteractionMode: (mode) => set({ interactionMode: mode }),
-
-  pushUndo: (command) => set((state) => {
-    const newState = {
-      undoStack: [...state.undoStack, command],
-      redoStack: []
-    };
-    emitHistoryChanged();
-    return newState;
-  }),
-
-  popUndo: () => {
-    const state = get();
-    if (state.undoStack.length === 0) return;
-    const command = state.undoStack[state.undoStack.length - 1];
-    command.undo();
-    set({
-      undoStack: state.undoStack.slice(0, -1),
-      redoStack: [...state.redoStack, command]
-    });
-    emitHistoryChanged();
-  },
-
-  popRedo: () => {
-    const state = get();
-    if (state.redoStack.length === 0) return;
-    const command = state.redoStack[state.redoStack.length - 1];
-    command.execute();
-    set({
-      redoStack: state.redoStack.slice(0, -1),
-      undoStack: [...state.undoStack, command]
-    });
-    emitHistoryChanged();
-  }
+  setInteractionMode: (mode) => set({ interactionMode: mode })
 }));
+
+if (typeof window !== 'undefined') {
+  (window as any).__BUILDER_STORE__ = useBuilderStore;
+}

@@ -3,7 +3,7 @@ import { Send, Bot, User, FileText } from 'lucide-react';
 import { assistantRepository } from '../../../repositories/assistantRepository';
 import { Button } from '../../../components/ui/Button';
 import { PatchApprovalModal } from './PatchApprovalModal';
-import { useRuntimeEvents } from '../hooks/useRuntimeEvents';
+import { useRuntimeEvents, type RuntimeHistoryStatus } from '../hooks/useRuntimeEvents';
 import toast from 'react-hot-toast';
 
 interface AIAssistantPanelProps {
@@ -25,7 +25,8 @@ export const AIAssistantPanel: React.FC<AIAssistantPanelProps> = ({ sessionId, a
   const [progressStatus, setProgressStatus] = useState('');
   
   const [pendingPatch, setPendingPatch] = useState<{file: string, content: string} | null>(null);
-  const events = useRuntimeEvents(sessionId);
+  const [historyStatus, setHistoryStatus] = useState<RuntimeHistoryStatus | null>(null);
+  const events = useRuntimeEvents(sessionId, setHistoryStatus);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -85,43 +86,48 @@ export const AIAssistantPanel: React.FC<AIAssistantPanelProps> = ({ sessionId, a
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', backgroundColor: 'var(--bg-secondary)', borderLeft: '1px solid var(--border-color)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', backgroundColor: 'var(--bg-secondary)' }}>
       {/* HEADER */}
-      <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <Bot size={18} className="nx-text-primary" />
-        <h3 style={{ margin: 0, fontSize: '14px', color: 'var(--text-primary)', fontWeight: 600 }}>Builder Assistant</h3>
+      <div className="nx-ide-panel-header" style={{ justifyContent: 'space-between', textTransform: 'none', letterSpacing: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <Bot size={15} className="nx-text-blue" />
+          <h3 style={{ margin: 0, fontSize: '12px', color: 'var(--text-primary)', fontWeight: 600 }}>Builder Assistant</h3>
+        </div>
       </div>
 
       {/* CONTEXT INDICATOR */}
-      <div style={{ padding: '8px 16px', backgroundColor: 'var(--bg-primary)', borderBottom: '1px solid var(--border-color)', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <FileText size={14} className="nx-text-tertiary" />
-        <span style={{ color: 'var(--text-secondary)' }}>
-          {activeFile ? `Context: ${activeFile}` : 'No active file selected'}
+      <div style={{ padding: '6px 12px', backgroundColor: 'var(--bg-primary)', borderBottom: '1px solid var(--border)', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <FileText size={12} className="nx-text-tertiary" />
+        <span style={{ color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {activeFile ? `Context: ${activeFile}` : 'Workspace context active'}
         </span>
       </div>
 
+      {historyStatus?.sessionId === sessionId && (historyStatus.limited || historyStatus.phase === 'error') && (
+        <div role="status" style={{ padding: '6px 12px', fontSize: '11px', color: 'var(--text-secondary)' }}>{historyStatus.message}</div>
+      )}
       {/* MESSAGES */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '12px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
         {messages.map((msg, idx) => (
-          <div key={idx} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+          <div key={idx} style={{ display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
             <div style={{ 
-              width: '28px', height: '28px', borderRadius: '4px', 
-              backgroundColor: msg.role === 'user' ? 'var(--bg-highlight)' : 'transparent',
-              border: msg.role === 'user' ? 'none' : '1px solid var(--border-color)',
+              width: '24px', height: '24px', borderRadius: '4px', flexShrink: 0,
+              backgroundColor: msg.role === 'user' ? 'var(--bg-highlight)' : 'var(--bg-primary)',
+              border: '1px solid var(--border)',
               display: 'flex', alignItems: 'center', justifyContent: 'center'
             }}>
-              {msg.role === 'user' ? <User size={14} className="nx-text-primary" /> : <Bot size={14} className="nx-text-secondary" />}
+              {msg.role === 'user' ? <User size={12} className="nx-text-blue" /> : <Bot size={12} className="nx-text-secondary" />}
             </div>
-            <div style={{ flex: 1, fontSize: '13px', color: 'var(--text-primary)', lineHeight: 1.5, wordBreak: 'break-word', whiteSpace: 'pre-wrap' }}>
+            <div style={{ flex: 1, fontSize: '12.5px', color: 'var(--text-primary)', lineHeight: 1.5, wordBreak: 'break-word', whiteSpace: 'pre-wrap' }}>
               {msg.content}
             </div>
           </div>
         ))}
         
         {isProcessing && progressStatus && (
-          <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-            <div style={{ width: '28px', display: 'flex', justifyContent: 'center' }}><Bot size={14} className="nx-text-secondary" style={{ opacity: 0.5 }} /></div>
-            <div style={{ fontSize: '12px', color: 'var(--text-tertiary)', fontStyle: 'italic' }}>
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+            <div style={{ width: '24px', display: 'flex', justifyContent: 'center' }}><Bot size={12} className="nx-text-secondary" style={{ opacity: 0.5 }} /></div>
+            <div style={{ fontSize: '11.5px', color: 'var(--text-tertiary)', fontStyle: 'italic' }}>
               {progressStatus}
             </div>
           </div>
@@ -130,23 +136,24 @@ export const AIAssistantPanel: React.FC<AIAssistantPanelProps> = ({ sessionId, a
       </div>
 
       {/* INPUT */}
-      <div style={{ padding: '16px', borderTop: '1px solid var(--border-color)', backgroundColor: 'var(--bg-primary)' }}>
+      <div style={{ padding: '12px', borderTop: '1px solid var(--border)', backgroundColor: 'var(--bg-secondary)' }}>
         <div style={{ position: 'relative' }}>
           <textarea
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
-            placeholder="Ask AI to modify code..."
+            placeholder="Ask AI to refine layout or code..."
+            aria-label="Ask AI Assistant"
             disabled={isProcessing}
             rows={2}
             style={{
               width: '100%',
-              backgroundColor: 'var(--bg-secondary)',
-              border: '1px solid var(--border-color)',
-              borderRadius: '4px',
-              padding: '8px 36px 8px 12px',
+              backgroundColor: 'var(--bg-primary)',
+              border: '1px solid var(--border-secondary)',
+              borderRadius: '6px',
+              padding: '8px 34px 8px 10px',
               color: 'var(--text-primary)',
-              fontSize: '13px',
+              fontSize: '12px',
               resize: 'none'
             }}
           />
@@ -155,9 +162,11 @@ export const AIAssistantPanel: React.FC<AIAssistantPanelProps> = ({ sessionId, a
             size="sm" 
             onClick={handleSend}
             disabled={!input.trim() || isProcessing}
-            style={{ position: 'absolute', right: '4px', bottom: '4px' }}
+            title="Send message"
+            aria-label="Send message"
+            style={{ position: 'absolute', right: '4px', bottom: '6px', padding: '4px 6px', height: '24px' }}
           >
-            <Send size={14} className={input.trim() ? "nx-text-primary" : "nx-text-tertiary"} />
+            <Send size={13} className={input.trim() ? "nx-text-blue" : "nx-text-tertiary"} />
           </Button>
         </div>
       </div>

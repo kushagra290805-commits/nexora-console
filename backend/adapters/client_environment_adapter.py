@@ -60,6 +60,7 @@ _SAFE_FIELDS = [
     "module_provisioning_error",
     "client_api_token_active",
     "client_api_token_expires_at",
+    "client_api_secret_configured",
     "create_date", "write_date",
 ]
 
@@ -200,6 +201,7 @@ def _to_env_dto(record: Dict[str, Any]) -> Dict[str, Any]:
         "moduleProvisioningResult": _sanitize_module_result(record.get("module_provisioning_result")),
         "moduleProvisioningError": record.get("module_provisioning_error") or None,
         "clientApi": _derive_client_api_availability(record),
+        "credentialConfigured": bool(record.get("client_api_secret_configured")),
         "backendStatus": _derive_backend_status(module_plan_raw),
         "createdAt": str(record.get("create_date") or ""),
         "updatedAt": str(record.get("write_date") or ""),
@@ -209,19 +211,45 @@ def _to_env_dto(record: Dict[str, Any]) -> Dict[str, Any]:
 class ClientEnvironmentAdapter:
     """Thin read + lifecycle projection over nexora.client_environment."""
 
-    def _require_project_exists(self, project_id: int) -> None:
+    def _require_project_exists(self, project_id: int, user_id: int) -> None:
+        if user_id is None or isinstance(user_id, bool) or type(user_id) is not int or user_id <= 0:
+            raise HTTPException(status_code=401, detail="Authorization required: valid integer user_id must be provided")
+
         client = get_odoo_client()
         recs = client.read("nexora.project", [project_id], ["id"])
         if not recs:
             raise HTTPException(status_code=404, detail="Project not found")
+        
+        # Verify canonical ownership
+        try:
+            # 1. Check if the user is an administrator or manager (global access)
+            role = client.execute_kw('res.users', 'get_nexora_role', [user_id])
+            if role in ('super_admin', 'admin'):
+                return
+                
+            # 2. For developers and viewers, enforce check_developer_access or partner rules.
+            # (Note: check_developer_access handles developers natively. For viewers, 
+            # ideally there should be a check_viewer_access, but we'll stick to the existing
+            # assignment boundary which effectively blocks viewers from environments unless they are assigned).
+            has_access = client.execute_kw(
+                "nexora.project",
+                "check_developer_access",
+                [project_id, user_id]
+            )
+            if not has_access:
+                raise HTTPException(status_code=403, detail="Forbidden: You are not assigned to this project")
+        except Exception as e:
+            if isinstance(e, HTTPException):
+                raise
+            raise HTTPException(status_code=502, detail=f"Ownership verification failed due to upstream error ({str(e)})")
 
-    def list_for_project(self, project_id: int) -> Dict[str, Any]:
+    def list_for_project(self, project_id: int, user_id: int) -> Dict[str, Any]:
         """List environments for a project (authorized via project ownership)."""
         try:
             pid = int(project_id)
         except Exception:
             raise HTTPException(status_code=422, detail="Invalid project id")
-        self._require_project_exists(pid)
+        self._require_project_exists(pid, user_id)
         client = get_odoo_client()
         try:
             records = client.search_read(
@@ -234,7 +262,55 @@ class ClientEnvironmentAdapter:
             raise HTTPException(status_code=502, detail="Environment read failed")
         return {"data": [_to_env_dto(r) for r in records], "total": len(records)}
 
-    def get_environment(self, env_id: int) -> Optional[Dict[str, Any]]:
+    def get_lead_binding(self, project_id: int, actor: Dict[str, Any]) -> Dict[str, Any]:
+        if actor.get('role') not in ('admin', 'super_admin'):
+            raise HTTPException(status_code=403, detail="Administrator access required")
+        pid = int(project_id)
+        self._require_project_exists(pid, actor.get("uid"))
+        client = get_odoo_client()
+        try:
+            safe = client.call(MODEL + "_service", "get_project_lead_environment", [pid]) or {}
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail="Lead configuration unavailable") from exc
+        selected_id = safe.get("environment_id")
+        return {
+            "environmentId": str(selected_id) if selected_id else None,
+            "hasCredential": bool(safe.get("has_token")),
+            "hasActiveCredential": bool(safe.get("has_active_token")),
+            "expiresAt": safe.get("expires_at") or None,
+        }
+
+    def configure_lead_binding(self, project_id: int, environment_id: int, actor: Dict[str, Any], operation: str) -> Dict[str, Any]:
+        if actor.get('role') not in ('admin', 'super_admin'):
+            raise HTTPException(status_code=403, detail="Administrator access required")
+        pid = int(project_id)
+        eid = int(environment_id)
+        uid = actor.get("uid")
+        self._require_project_exists(pid, uid)
+        client = get_odoo_client()
+        try:
+            rows = client.read(MODEL, [eid], ["project_id", "status", "module_plan"])
+            if not rows:
+                raise HTTPException(status_code=404, detail="Environment not found")
+            owner = rows[0].get("project_id")
+            owner_id = owner[0] if isinstance(owner, (list, tuple)) and owner else owner
+            if owner_id != pid:
+                raise HTTPException(status_code=403, detail="Environment does not belong to this project")
+            result = client.call(MODEL + "_service", "configure_project_lead_environment", [pid, eid, uid, operation]) or {}
+            safe = client.call(MODEL + "_service", "get_project_lead_environment", [pid]) or {}
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail="Lead configuration operation failed") from exc
+        return {
+            "operation": result.get("operation"),
+            "environmentId": str(safe.get("environment_id")) if safe.get("environment_id") else None,
+            "hasCredential": bool(safe.get("has_token")),
+            "hasActiveCredential": bool(safe.get("has_active_token")),
+            "expiresAt": safe.get("expires_at") or None,
+        }
+
+    def get_environment(self, env_id: int, user_id: Optional[int] = None, *, trusted_internal: bool = False) -> Optional[Dict[str, Any]]:
         client = get_odoo_client()
         try:
             eid = int(env_id)
@@ -246,9 +322,23 @@ class ClientEnvironmentAdapter:
             raise HTTPException(status_code=502, detail="Environment read failed")
         if not records:
             return None
+
+        # Authorize project access unless trusted internal execution is explicitly requested
+        if not trusted_internal:
+            if user_id is None or isinstance(user_id, bool) or type(user_id) is not int or user_id <= 0:
+                raise HTTPException(status_code=401, detail="Authorization required: valid integer user_id must be provided")
+
+            project_id = records[0].get("project_id")
+            if isinstance(project_id, (list, tuple)):
+                project_id = project_id[0] if project_id else None
+            if not project_id:
+                raise HTTPException(status_code=400, detail="Environment has no valid parent project")
+
+            self._require_project_exists(int(project_id), user_id)
+
         return _to_env_dto(records[0])
 
-    def get_project_capabilities(self, project_id: int) -> Dict[str, Any]:
+    def get_project_capabilities(self, project_id: int, user_id: int) -> Dict[str, Any]:
         """Project-level backend/capability projection derived from environments.
 
         Merges capabilities across all environments for the project (union).
@@ -258,7 +348,7 @@ class ClientEnvironmentAdapter:
             pid = int(project_id)
         except Exception:
             raise HTTPException(status_code=422, detail="Invalid project id")
-        self._require_project_exists(pid)
+        self._require_project_exists(pid, user_id)
         client = get_odoo_client()
         try:
             records = client.search_read(
@@ -319,34 +409,127 @@ class ClientEnvironmentAdapter:
 
     # ── Safe lifecycle actions (delegate only) ──────────────────────────
 
-    def provision_environment(self, env_id: int) -> Dict[str, Any]:
+    def create_environment(self, project_id: int, payload: Dict[str, Any], user_id: int) -> Dict[str, Any]:
+        try:
+            pid = int(project_id)
+        except Exception:
+            raise HTTPException(status_code=422, detail="Invalid project id")
+        
+        self._require_project_exists(pid, user_id)
+        
+        name = payload.get("name")
+        if name is not None and not isinstance(name, str):
+            raise HTTPException(status_code=422, detail="Name must be a string")
+            
+        client = get_odoo_client()
+        try:
+            res = client.call(MODEL + "_service", "create_environment", [pid, name])
+            if isinstance(res, list) and res:
+                env_id = res[0]
+            elif isinstance(res, int):
+                env_id = res
+            else:
+                records = client.search_read(MODEL, [["project_id", "=", pid]], ["id"], limit=1, order="create_date desc")
+                if not records:
+                    raise HTTPException(status_code=500, detail="Environment creation failed")
+                env_id = records[0]["id"]
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+            
+        dto = self.get_environment(env_id, user_id=user_id)
+        return dto or {"id": str(env_id), "status": "unknown"}
+
+    def provision_modules(self, env_id: int, payload: Dict[str, Any], user_id: int) -> Dict[str, Any]:
+        if user_id is None or isinstance(user_id, bool) or type(user_id) is not int or user_id <= 0:
+            raise HTTPException(status_code=401, detail="Authorization required: valid integer user_id must be provided")
+
+        try:
+            eid = int(env_id)
+        except Exception:
+            raise HTTPException(status_code=422, detail="Invalid environment id")
+            
+        client = get_odoo_client()
+        
+        # Verify ownership / existence
+        try:
+            records = client.read(MODEL, [eid], ["project_id"])
+        except Exception:
+            raise HTTPException(status_code=502, detail="Environment read failed")
+            
+        if not records:
+            raise HTTPException(status_code=404, detail="Environment not found")
+            
+        project_id = records[0].get("project_id")
+        if isinstance(project_id, (list, tuple)):
+            project_id = project_id[0] if project_id else None
+            
+        if not project_id:
+            raise HTTPException(status_code=400, detail="Environment has no valid parent project")
+
+        self._require_project_exists(int(project_id), user_id)
+            
+        capabilities = payload.get("capabilities")
+        if capabilities is None:
+            raise HTTPException(status_code=422, detail="Missing 'capabilities'")
+        if not isinstance(capabilities, list):
+            raise HTTPException(status_code=422, detail="'capabilities' must be a list")
+            
+        business_category = payload.get("business_category")
+        
+        try:
+            res = client.call(MODEL + "_service", "provision_modules", [eid, capabilities, business_category], timeout=120.0)
+            return res
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    def provision_environment(self, env_id: int, user_id: int) -> Dict[str, Any]:
+        if user_id is None or isinstance(user_id, bool) or type(user_id) is not int or user_id <= 0:
+            raise HTTPException(status_code=401, detail="Authorization required: valid integer user_id must be provided")
+
         try:
             eid = int(env_id)
         except Exception:
             raise HTTPException(status_code=422, detail="Invalid environment id")
         client = get_odoo_client()
         try:
-            records = client.read(MODEL, [eid], ["id"])
+            records = client.read(MODEL, [eid], ["id", "project_id"])
             if not records:
                 raise HTTPException(status_code=404, detail="Environment not found")
-            client.call(MODEL, "action_provision", [[eid]])
+            project_id = records[0].get("project_id")
+            if isinstance(project_id, (list, tuple)):
+                project_id = project_id[0] if project_id else None
+            if not project_id:
+                raise HTTPException(status_code=400, detail="Environment has no valid parent project")
+            self._require_project_exists(int(project_id), user_id)
+            client.call(MODEL, "action_provision", [[eid]], timeout=120.0)
         except HTTPException:
             raise
         except Exception as exc:
             raise HTTPException(status_code=500, detail=str(exc))
-        dto = self.get_environment(eid)
+        dto = self.get_environment(eid, user_id=user_id)
         return dto or {"id": str(eid), "status": "unknown"}
 
-    def delete_environment(self, env_id: int) -> Dict[str, Any]:
+    def delete_environment(self, env_id: int, user_id: int) -> Dict[str, Any]:
+        if user_id is None or isinstance(user_id, bool) or type(user_id) is not int or user_id <= 0:
+            raise HTTPException(status_code=401, detail="Authorization required: valid integer user_id must be provided")
+
         try:
             eid = int(env_id)
         except Exception:
             raise HTTPException(status_code=422, detail="Invalid environment id")
         client = get_odoo_client()
         try:
-            records = client.read(MODEL, [eid], ["id"])
+            records = client.read(MODEL, [eid], ["id", "project_id"])
             if not records:
                 raise HTTPException(status_code=404, detail="Environment not found")
+            project_id = records[0].get("project_id")
+            if isinstance(project_id, (list, tuple)):
+                project_id = project_id[0] if project_id else None
+            if not project_id:
+                raise HTTPException(status_code=400, detail="Environment has no valid parent project")
+            self._require_project_exists(int(project_id), user_id)
             client.call(MODEL, "action_delete", [[eid]])
         except HTTPException:
             raise

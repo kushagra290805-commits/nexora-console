@@ -20,6 +20,7 @@ class OdooClient:
         
         self.session_id = None
         self.latency_ms = 0.0
+        self._auth_lock = threading.RLock()
 
         try:
             start_time = time.perf_counter()
@@ -32,29 +33,32 @@ class OdooClient:
             logger.error(f"OdooClient connection failed: {self._connect_error}")
 
     def _authenticate(self):
-        url = f"{self.url}/web/session/authenticate"
-        data = json.dumps({
-            "jsonrpc": "2.0",
-            "method": "call",
-            "params": {
-                "db": self.db,
-                "login": self.username,
-                "password": self.password
-            }
-        }).encode('utf-8')
-        req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=self.timeout) as response:
-            res_data = json.loads(response.read().decode())
-            if 'error' in res_data:
-                raise Exception(res_data['error'])
-            
-            for header, value in response.getheaders():
-                if header.lower() == 'set-cookie':
-                    for part in value.split(';'):
-                        if part.strip().startswith('session_id='):
-                            self.session_id = part.strip().split('=')[1]
-                            return
-            raise Exception("Authentication failed, no session_id cookie found")
+        with self._auth_lock:
+            url = f"{self.url}/web/session/authenticate"
+            data = json.dumps({
+                "jsonrpc": "2.0",
+                "method": "call",
+                "params": {
+                    "db": self.db,
+                    "login": self.username,
+                    "password": self.password
+                }
+            }).encode('utf-8')
+            req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=self.timeout) as response:
+                res_data = json.loads(response.read().decode())
+                if 'error' in res_data:
+                    self.session_id = None
+                    raise Exception(res_data['error'])
+                
+                for header, value in response.getheaders():
+                    if header.lower() == 'set-cookie':
+                        for part in value.split(';'):
+                            if part.strip().startswith('session_id='):
+                                self.session_id = part.strip().split('=')[1]
+                                return
+                self.session_id = None
+                raise Exception("Authentication failed, no session_id cookie found")
 
     def is_connected(self) -> bool:
         return self.session_id is not None
@@ -62,7 +66,20 @@ class OdooClient:
     def _execute_with_logging(self, model: str, method: str, args: List[Any], kwargs: Dict[str, Any] = None, timeout: Optional[float] = None) -> Any:
         if kwargs is None:
             kwargs = {}
+        if model == 'ir.module.module' and method in ('write', 'create'):
+            payload = (args[1] if method == 'write' and len(args) > 1 else
+                       args[0] if method == 'create' and args else kwargs.get('vals', kwargs.get('vals_list', {})))
+            rows = payload if isinstance(payload, list) else [payload]
+            if any(isinstance(row, dict) and 'state' in row for row in rows):
+                raise ValueError('Use supported Odoo lifecycle operations for module state changes')
         start_time = time.perf_counter()
+
+        active_session = self.session_id
+        if not active_session:
+            with self._auth_lock:
+                if not self.session_id:
+                    self._authenticate()
+                active_session = self.session_id
 
         url = f"{self.url}/web/dataset/call_kw/{model}/{method}"
         data = json.dumps({
@@ -78,11 +95,11 @@ class OdooClient:
 
         req = urllib.request.Request(url, data=data, headers={
             "Content-Type": "application/json",
-            "Cookie": f"session_id={self.session_id}"
+            "Cookie": f"session_id={active_session}"
         })
 
         try:
-            # Phase 47.31: per-call timeout override — long synchronous
+            # Phase 47.31: per-call timeout override â€” long synchronous
             # delegations (full generation) must not die at the default
             # transport timeout while the Odoo-side owner keeps running.
             with urllib.request.urlopen(req, timeout=timeout or self.timeout) as response:
@@ -92,19 +109,39 @@ class OdooClient:
                 logger.info(f"[JSON-RPC] {model}.{method} took {duration}ms")
 
                 if 'error' in res_data:
+                    err = res_data['error']
+                    err_data = err.get('data', err) if isinstance(err, dict) else err
+                    err_msg = str(err_data)
+                    if 'SessionExpiredException' in err_msg or 'Session expired' in err_msg:
+                        logger.warning(f"[JSON-RPC] Session expired during {model}.{method}, re-authenticating and retrying...")
+                        with self._auth_lock:
+                            if self.session_id == active_session or not self.session_id:
+                                self._authenticate()
+                            fresh_session = self.session_id
+
+                        retry_req = urllib.request.Request(url, data=data, headers={
+                            "Content-Type": "application/json",
+                            "Cookie": f"session_id={fresh_session}"
+                        })
+                        with urllib.request.urlopen(retry_req, timeout=timeout or self.timeout) as retry_response:
+                            retry_data = json.loads(retry_response.read().decode())
+                            if 'error' in retry_data:
+                                raise Exception(retry_data['error'].get('data', retry_data['error']))
+                            return retry_data.get('result')
+
                     raise Exception(res_data['error'].get('data', res_data['error']))
 
                 return res_data.get('result')
         except Exception as e:
             duration = round((time.perf_counter() - start_time) * 1000, 2)
-            logger.error(f"[JSON-RPC Error] {model}.{method} failed after {duration}ms: {str(e)}")
+            logger.error(f"[JSON-RPC Error] {model}.{method} failed after {duration}ms: {type(e).__name__}")
             raise
 
     def execute_kw(self, model: str, method: str, args: List[Any], kwargs: Dict[str, Any] = None, timeout: Optional[float] = None) -> Any:
         return self._execute_with_logging(model, method, args, kwargs, timeout)
 
-    def search_read(self, model: str, domain: List[Any], fields: List[str] = None, limit: int = 200, order: str = None) -> List[Dict[str, Any]]:
-        kwargs: Dict[str, Any] = {'limit': limit}
+    def search_read(self, model: str, domain: List[Any], fields: List[str] = None, limit: int = 200, offset: int = 0, order: str = None) -> List[Dict[str, Any]]:
+        kwargs: Dict[str, Any] = {'limit': limit, 'offset': offset}
         if fields: kwargs['fields'] = fields
         if order: kwargs['order'] = order
         return self.execute_kw(model, 'search_read', [domain], kwargs)

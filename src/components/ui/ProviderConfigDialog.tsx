@@ -1,169 +1,92 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from './Button';
-import { X, CheckCircle, AlertCircle, RefreshCw, Shield, ExternalLink } from 'lucide-react';
-import { useGetProvider, useTestProvider, useOdooSettingsUrl } from '../../hooks/queries/useAIOperations';
-import toast from 'react-hot-toast';
+import { X } from 'lucide-react';
+import { useGetProvider, useSaveProvider, useTestProvider } from '../../hooks/queries/useAIOperations';
+import { useAuthStore } from '../../stores/authStore';
 
-interface ProviderConfigDialogProps {
-  providerId: string | null;
-  isOpen: boolean;
-  onClose: () => void;
-}
+interface Props { providerId: string | null; isOpen: boolean; onClose: () => void; }
 
-const PROVIDER_META: Record<string, { name: string; fields: string[]; modelOptions: string[] }> = {
-  openrouter: {
-    name: 'OpenRouter',
-    fields: ['api_key', 'default_model', 'fallback_model', 'base_url'],
-    modelOptions: [
-      'gpt-4o', 'gpt-4o-mini', 'claude-3-5-sonnet', 'claude-3-haiku',
-      'meta-llama/llama-3.1-70b-instruct', 'mistralai/mixtral-8x7b-instruct',
-      'google/gemini-flash-1.5', 'deepseek/deepseek-chat',
-    ],
-  },
-  replicate: {
-    name: 'Replicate',
-    fields: ['api_key', 'default_model'],
-    modelOptions: [
-      'stability-ai/sdxl', 'black-forest-labs/flux-schnell',
-      'stability-ai/stable-video-diffusion', 'lucataco/flux-dev-lora',
-    ],
-  },
-};
-
-export const ProviderConfigDialog: React.FC<ProviderConfigDialogProps> = ({ providerId, isOpen, onClose }) => {
-  const [testResult, setTestResult] = useState<'success' | 'error' | null>(null);
-  const [testDetails, setTestDetails] = useState<string>('');
-
-  const { data: providerData, isLoading } = useGetProvider(providerId || '');
-  const { data: settingsUrlData } = useOdooSettingsUrl();
-  const testProvider = useTestProvider();
-
-  const meta = PROVIDER_META[providerId || ''];
-
-  useEffect(() => {
-    if (providerData && isOpen) {
-      setTestResult(null);
-      setTestDetails('');
-    }
-  }, [providerData, isOpen]);
-
-  if (!isOpen || !providerId || !meta) return null;
-
-  const handleTest = async () => {
+export const ProviderConfigDialog = ({ providerId, isOpen, onClose }: Props) => {
+  const admin = useAuthStore(s => ['admin', 'super_admin'].includes(s.user?.role || ''));
+  const { data, isLoading, isError } = useGetProvider(isOpen ? providerId || '' : '');
+  const save = useSaveProvider();
+  const test = useTestProvider();
+  const [values, setValues] = useState<Record<string, string | boolean>>({});
+  const [message, setMessage] = useState('');
+  useEffect(() => { setValues({}); setMessage(''); }, [providerId, isOpen]);
+  if (!isOpen || !providerId) return null;
+  const change = (key: string, value: string | boolean) => setValues(v => ({ ...v, [key]: value }));
+  const submit = async () => {
     try {
-      const result = await testProvider.mutateAsync(providerId);
-      setTestResult('success');
-      if (result.label) setTestDetails(`Account: ${result.label}`);
-      else if (result.username) setTestDetails(`User: ${result.username}`);
-      else setTestDetails('Connection verified');
-    } catch (err: any) {
-      setTestResult('error');
-      setTestDetails(err.response?.data?.detail || 'Connection failed');
-    }
+      await save.mutateAsync({ providerId, values });
+      setValues({});
+      setMessage('Configuration saved. Blank credentials preserved; explicit Clear removes stored credentials.');
+    } catch (error: any) { setMessage(error.response?.data?.detail || 'Save failed'); }
+    finally { save.reset(); }
   };
-
-  const handleOpenOdooSettings = () => {
-    if (settingsUrlData?.url) {
-      window.open(settingsUrlData.url, '_blank');
-    } else {
-      toast.error('Odoo Settings URL is not available');
-    }
+  const check = async () => {
+    try {
+      const result = await test.mutateAsync(providerId);
+      setMessage(`${result.health_state}: ${result.label || result.error || ''}`);
+    } catch { setMessage('Diagnostic unavailable'); }
   };
-
-  const hasExistingKey = providerData?.is_configured;
-
-  return (
-    <div className="nx-dialog-overlay" onClick={onClose}>
-      <div className="nx-dialog nx-provider-dialog animate-scale-up" onClick={e => e.stopPropagation()}>
-        <div className="nx-dialog-header">
-          <div>
-            <h2 className="nx-dialog-title">{meta.name} Details</h2>
-            <p style={{ fontSize: '12px', color: 'var(--text-tertiary)', marginTop: '2px' }}>
-              <Shield size={11} style={{ verticalAlign: 'middle', marginRight: '4px' }} />
-              Configuration is centrally managed in Odoo
-            </p>
-          </div>
-          <button className="nx-dialog-close" onClick={onClose}><X size={20} /></button>
-        </div>
-
-        {isLoading ? (
-          <div className="nx-dialog-content" style={{ padding: '32px', textAlign: 'center' }}>
-            <RefreshCw size={24} className="nx-spin" />
-          </div>
-        ) : (
-          <div className="nx-dialog-content">
-            <div className="nx-form-group">
-              <label className="nx-form-label">
-                API Key Status
-              </label>
-              <div style={{ marginTop: '8px' }}>
-                {hasExistingKey ? (
-                  <span className="nx-badge nx-badge-success">Configured & Encrypted</span>
-                ) : (
-                  <span className="nx-badge nx-badge-warning">Not Set</span>
-                )}
-              </div>
-            </div>
-
-            <div className="nx-form-row">
-              <div className="nx-form-group">
-                <label className="nx-form-label">Default Model</label>
-                <div style={{ padding: '8px 12px', background: 'var(--bg-tertiary)', borderRadius: '6px', fontSize: '13px', color: 'var(--text-primary)' }}>
-                  {providerData?.default_model || 'None'}
-                </div>
-              </div>
-              {meta.fields.includes('fallback_model') && (
-                <div className="nx-form-group">
-                  <label className="nx-form-label">Fallback Model</label>
-                  <div style={{ padding: '8px 12px', background: 'var(--bg-tertiary)', borderRadius: '6px', fontSize: '13px', color: 'var(--text-primary)' }}>
-                    {providerData?.fallback_model || 'None'}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {meta.fields.includes('base_url') && (
-              <div className="nx-form-group">
-                <label className="nx-form-label">Base URL Override</label>
-                <div style={{ padding: '8px 12px', background: 'var(--bg-tertiary)', borderRadius: '6px', fontSize: '13px', color: 'var(--text-primary)' }}>
-                  {providerData?.base_url || 'Default'}
-                </div>
-              </div>
-            )}
-
-            <div className="nx-form-group" style={{ marginTop: '24px', padding: '16px', background: 'var(--bg-tertiary)', borderRadius: '6px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <div>
-                  <h4 style={{ margin: '0 0 4px 0', fontSize: '14px', color: 'var(--text-primary)' }}>Connection Health</h4>
-                  <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-tertiary)' }}>Test connectivity with current key</p>
-                </div>
-                <Button variant="outline" size="sm" onClick={handleTest} disabled={!hasExistingKey || testProvider.isPending}>
-                  {testProvider.isPending ? <RefreshCw size={14} className="nx-spin" /> : 'Test Connection'}
-                </Button>
-              </div>
-
-              {testResult && (
-                <div style={{ marginTop: '12px', padding: '8px 12px', background: testResult === 'success' ? 'var(--success-bg)' : 'var(--danger-bg)', borderRadius: '4px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  {testResult === 'success' ? <CheckCircle size={16} className="text-success" /> : <AlertCircle size={16} className="text-danger" />}
-                  <div>
-                    <div style={{ fontSize: '13px', fontWeight: 500, color: testResult === 'success' ? 'var(--success)' : 'var(--danger)' }}>
-                      {testResult === 'success' ? 'Connection Successful' : 'Connection Failed'}
-                    </div>
-                    {testDetails && <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>{testDetails}</div>}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        <div className="nx-dialog-footer">
-          <Button variant="secondary" onClick={onClose}>Close</Button>
-          <Button variant="primary" onClick={handleOpenOdooSettings}>
-            Open Odoo Settings <ExternalLink size={14} style={{ marginLeft: '6px' }} />
-          </Button>
-        </div>
+  return <div className="nx-dialog-overlay" onClick={onClose}>
+    <div className="nx-dialog nx-provider-dialog" role="dialog" aria-modal="true" aria-labelledby="provider-config-title" onClick={e => e.stopPropagation()}>
+      <div className="nx-dialog-header"><h2 id="provider-config-title">{data?.name || providerId} configuration</h2><button aria-label="Close" className="nx-dialog-close" onClick={onClose}><X size={20} /></button></div>
+      <div className="nx-dialog-content">
+        {isLoading ? <p role="status">Loading configuration…</p> : isError ? <p role="alert">Configuration unavailable. Check the Console API and Odoo connection.</p> : <>
+          <p>Managed in Console · persisted in the shared Odoo registry.</p>
+          {!admin && <p>Read-only. Provider administrator access is required to make changes.</p>}
+          <h3>Credentials and configuration</h3>
+          {['api_key', ...(providerId === 'ai_credits' ? ['management_key'] : [])].map(key => {
+            const management = key === 'management_key';
+            const overridden = management && data?.management_key_source === 'environment';
+            const present = management ? data?.has_management_key : data?.has_api_key;
+            const source = management ? data?.management_key_source : data?.inference_key_source;
+            const encrypted = management ? data?.management_key_encrypted : data?.inference_key_encrypted;
+            const stored = source === 'protected_stored';
+            const sourceLabel = source === 'environment' ? 'Environment override' : stored ? 'Odoo registry' : source === 'absent' ? 'Not configured' : 'Unknown';
+            const encryptionLabel = overridden ? 'Not reported for environment credentials' : stored && encrypted === true ? 'Encrypted' : stored && encrypted === false ? 'Legacy plaintext' : 'Unknown';
+            return <div className="nx-form-group" key={key}>
+              <label className="nx-form-label" htmlFor={key}>{management ? 'Management API credential (akm-…)' : 'Inference credential'}</label>
+              <p>{present ? 'Configured' : 'Not configured'} · Source: {sourceLabel}</p>
+              {present && <p>Encryption at rest: {encryptionLabel}.</p>}
+              {present && stored && encrypted === false && <p>Legacy {management ? 'management' : 'inference'} credential; replacement encrypts it.</p>}
+              {overridden && <p role="status">AICREDITS_MANAGEMENT_KEY takes precedence over NEXORA_AICREDITS_MANAGEMENT_KEY, then stored configuration. Remove the deployment override before replacing or clearing it here.</p>}
+              {admin && <><input id={key} className="nx-input" type="password" autoComplete="new-password" value={String(values[key] || '')}
+                disabled={overridden || Boolean(values[`clear_${key}`]) || save.isPending}
+                placeholder="Leave blank to preserve; enter a new credential to replace" onChange={e => change(key, e.target.value)} />
+                <label><input type="checkbox" checked={Boolean(values[`clear_${key}`])} disabled={overridden || save.isPending}
+                  onChange={e => { change(`clear_${key}`, e.target.checked); change(key, ''); }} /> Clear stored credential when saving</label></>}
+            </div>;
+          })}
+          <p>Management access uses wallet:read, usage:read and transactions:read. Saving does not call inference.</p>
+          <h3>Supervisor / Executor routing</h3>
+          <p>Options come from the active provider catalog. Catalog metadata does not prove runtime model availability.</p>
+          {(['default_model', 'executor_model', 'supervisor_model'] as const).map(key => <div className="nx-form-group" key={key}>
+            <label htmlFor={key} className="nx-form-label">{key.replaceAll('_', ' ')}</label>
+            <select id={key} className="nx-input" disabled={!admin || save.isPending} value={String(values[key] ?? data?.[key] ?? '')} onChange={e => change(key, e.target.value)}>
+              <option value="" disabled>Not assigned</option>
+              {(data?.permitted_models || []).map((m: any) => <option key={m.id} value={m.model_id}>{m.model_id}</option>)}
+            </select>
+          </div>)}
+          {(data?.permitted_models || []).filter((m: any) => [values.default_model ?? data?.default_model, values.executor_model ?? data?.executor_model, values.supervisor_model ?? data?.supervisor_model].includes(m.model_id)).map((m: any) => <p key={m.id}>
+            {m.model_id} — catalog-advertised capabilities: {['tool_calling', 'vision', 'json', 'reasoning'].filter(c => m[`supports_${c}`]).join(', ') || 'No capability metadata'}. Runtime capability untested.
+          </p>)}
+          <div className="nx-form-group"><label><input type="checkbox" disabled={!admin || save.isPending} checked={Boolean(values.is_active ?? data?.is_active)} onChange={e => change('is_active', e.target.checked)} /> Provider enabled</label></div>
+          <p>API URL: {data?.base_url || 'Provider default'}</p>
+          <h3>Runtime evidence</h3>
+          <p>{data?.health_state} · Last check: {data?.last_checked || 'Never'}</p>
+          <p>Tested operation: {data?.tested_operation || 'None'}. Inference/model capability remains untested by a connectivity check.</p>
+          <p>Observed capabilities: {(data?.observed_capabilities || []).join(', ') || 'None'}</p>
+          {data?.last_error && <p role="alert">{data.last_error}</p>}
+          {admin && <Button variant="secondary" disabled={test.isPending || save.isPending || !data?.has_api_key} onClick={check}>Run read-only check</Button>}
+        </>}
+        {message && <p role="status">{message}</p>}
+      </div>
+      <div className="nx-dialog-footer"><Button variant="secondary" onClick={onClose}>Close</Button>
+        {admin && <Button onClick={submit} disabled={isLoading || isError || save.isPending || !Object.keys(values).length}>{save.isPending ? 'Saving…' : 'Save / Replace / Clear'}</Button>}
       </div>
     </div>
-  );
+  </div>;
 };

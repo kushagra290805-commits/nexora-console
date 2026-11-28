@@ -1,60 +1,53 @@
+"""Existing provider boundary: diagnostics use GET only and claim only the tested operation."""
 import requests
-from typing import Dict, Any, Optional
 from services.provider_configuration_service import provider_configuration_service
 
-OPENROUTER_VALIDATE_URL = "https://openrouter.ai/api/v1/auth/key"
-REPLICATE_VALIDATE_URL = "https://api.replicate.com/v1/account"
 
 class ProviderAdapter:
-    def get_provider(self, provider_id: str) -> Optional[Dict[str, Any]]:
+    def get_all_providers(self):
+        return provider_configuration_service.get_all_providers()
+
+    def get_provider(self, provider_id):
         return provider_configuration_service.get_provider_config(provider_id)
 
-    def get_provider_raw_key(self, provider_id: str) -> str:
-        """Internal method — returns the actual API key for making real requests."""
+    def get_provider_raw_key(self, provider_id):
         return provider_configuration_service.get_provider_raw_key(provider_id)
 
-    def save_provider(self, provider_id: str, data: Dict[str, Any]):
-        provider_configuration_service.save_provider_config(provider_id, data)
+    def save_provider(self, provider_id, data, actor=None):
+        provider_configuration_service.save_provider_config(provider_id, data, actor)
 
-    def test_connection(self, provider_id: str) -> Dict[str, Any]:
+    def test_connection(self, provider_id):
+        endpoints = {'ai_credits': ('https://api.aicredits.in/v1/models', 'catalog_get'),
+                     'openrouter': ('https://openrouter.ai/api/v1/auth/key', 'credential_metadata_get'),
+                     'replicate': ('https://api.replicate.com/v1/account', 'account_get')}
         raw_key = self.get_provider_raw_key(provider_id)
+        result = {'success': False, 'health_state': 'not_configured', 'error': None,
+                  'tested_operation': None, 'observed_capabilities': []}
         if not raw_key:
-            return {'success': False, 'error': 'No API key configured'}
-
+            result['error'] = 'No inference credential configured'
+            return result
+        if provider_id not in endpoints:
+            result.update(health_state='unsupported_capability', error='No read-only diagnostic implemented')
+            return result
+        url, operation = endpoints[provider_id]
+        result['tested_operation'] = operation
         try:
-            if provider_id == 'openrouter':
-                resp = requests.get(
-                    OPENROUTER_VALIDATE_URL,
-                    headers={'Authorization': f'Bearer {raw_key}'},
-                    timeout=10
-                )
-                if resp.status_code == 200:
-                    data = resp.json().get('data', {})
-                    return {
-                        'success': True,
-                        'label': data.get('label', ''),
-                        'limit': data.get('limit'),
-                        'usage': data.get('usage'),
-                    }
-                return {'success': False, 'error': f'HTTP {resp.status_code}: {resp.text[:200]}'}
-
-            elif provider_id == 'replicate':
-                resp = requests.get(
-                    REPLICATE_VALIDATE_URL,
-                    headers={'Authorization': f'Token {raw_key}'},
-                    timeout=10
-                )
-                if resp.status_code == 200:
-                    data = resp.json()
-                    return {'success': True, 'username': data.get('username', ''), 'type': data.get('type', '')}
-                return {'success': False, 'error': f'HTTP {resp.status_code}'}
-
+            resp = requests.get(url, headers={'Authorization':
+                f"{'Token' if provider_id == 'replicate' else 'Bearer'} {raw_key}"}, timeout=10, allow_redirects=False)
+            if resp.status_code == 200:
+                data = resp.json()
+                if not isinstance(data, dict):
+                    raise ValueError('Malformed response')
+                result.update(success=True, health_state='healthy_tested_operation',
+                    label=f'{operation} succeeded; inference and model access remain untested',
+                    observed_capabilities=[operation])
             else:
-                # Generic: just check if key exists
-                return {'success': True}
-        except requests.exceptions.Timeout:
-            return {'success': False, 'error': 'Connection timed out'}
-        except requests.exceptions.ConnectionError:
-            return {'success': False, 'error': 'Network connection failed'}
-        except Exception as e:
-            return {'success': False, 'error': str(e)}
+                state = {401: 'authentication_failure', 403: 'permission_failure',
+                         404: 'unsupported_capability', 429: 'rate_limited'}.get(resp.status_code,
+                         'provider_unavailable' if resp.status_code >= 500 else 'unknown_stale')
+                result.update(health_state=state, error=f'HTTP {resp.status_code}')
+        except requests.RequestException:
+            result.update(health_state='provider_unavailable', error='Read-only diagnostic could not reach provider')
+        except (ValueError, TypeError):
+            result.update(health_state='unknown_stale', error='Malformed diagnostic response')
+        return result

@@ -5,6 +5,9 @@ from .auth import (
     get_optional_user,
     hash_password,
     verify_password,
+    require_console_staff,
+    require_client_user,
+    STAFF_ROLES,
 )
 
 __all__ = [
@@ -14,4 +17,7 @@ __all__ = [
     "get_optional_user",
     "hash_password",
     "verify_password",
+    "require_console_staff",
+    "require_client_user",
+    "STAFF_ROLES",
 ]

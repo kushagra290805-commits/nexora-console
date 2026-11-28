@@ -3,6 +3,14 @@ export interface ClientApiAvailability {
   reason: string;
 }
 
+export interface LeadEnvironmentBinding {
+  operation?: string;
+  environmentId: string | null;
+  hasCredential: boolean;
+  hasActiveCredential: boolean;
+  expiresAt: string | null;
+}
+
 export interface BackendStatus {
   available: boolean;
   reason: string;

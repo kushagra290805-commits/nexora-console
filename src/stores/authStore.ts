@@ -27,48 +27,33 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   checkAuth: async () => {
     const token = localStorage.getItem('nexora_token');
-    if (!token) {
-      set({ isAuthenticated: false, user: null, loading: false });
-      return;
-    }
-    try {
+    let user: AuthenticatedUser | null = null;
+
+    if (token) {
       set({ loading: true });
-      const data = await authService.checkSession();
-      // FastAPI returns { sub, role } from GET /auth/me
-      if (data?.sub) {
-        set({
-          isAuthenticated: true,
-          user: { username: data.sub, display_name: data.sub, role: data.role ?? 'admin' },
-          permissions: [],
-          mustChangePassword: false,
-          loading: false,
-        });
-      } else {
-        localStorage.removeItem('nexora_token');
-        set({ isAuthenticated: false, user: null, permissions: [], loading: false });
-      }
-    } catch (error: any) {
-      // If the token was removed by the interceptor (401), we are logged out
-      const currentToken = localStorage.getItem('nexora_token');
-      if (!currentToken) {
-        set({ isAuthenticated: false, user: null, loading: false });
-      } else {
-        // Network error or 500 error: retain authentication state optimistically
-        // Parse the token locally to restore the exact user
-        try {
-          const payloadStr = atob(currentToken.split('.')[1]);
-          const payload = JSON.parse(payloadStr);
-          set({ 
-            isAuthenticated: true, 
-            user: { username: payload.sub, display_name: payload.sub, role: payload.role ?? 'admin' }, 
-            loading: false 
-          });
-        } catch {
-          // If token is somehow unparseable, default to a safe state
-          set({ isAuthenticated: true, user: { username: 'admin', display_name: 'admin', role: 'admin' }, loading: false });
-        }
+      const pendingState: AuthState = useAuthStore.getState();
+      const identity = await authService.checkSession().catch(() => null);
+
+      // A later check, login, or logout owns the state after it changes.
+      if (useAuthStore.getState() !== pendingState) return;
+
+      if (
+        localStorage.getItem('nexora_token') === token &&
+        typeof identity?.sub === 'string' &&
+        identity.sub.trim().length > 0 &&
+        ['super_admin', 'admin', 'developer', 'viewer', 'client', 'none'].includes(identity.role)
+      ) {
+        user = { username: identity.sub, display_name: identity.sub, role: identity.role };
       }
     }
+
+    set({
+      isAuthenticated: user !== null,
+      user,
+      permissions: [],
+      mustChangePassword: false,
+      loading: false,
+    });
   },
 
   login: async (credentials) => {
@@ -81,7 +66,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     localStorage.setItem('nexora_token', data.access_token);
     set({
       isAuthenticated: true,
-      user: { username: data.username ?? credentials.username, display_name: data.username ?? credentials.username, role: 'admin' },
+      user: { username: data.username ?? credentials.username, display_name: data.username ?? credentials.username, role: data.role },
       permissions: [],
       mustChangePassword: false,
       loading: false,
@@ -89,7 +74,15 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   logout: async () => {
-    await authService.logout();
+    if (!(await authService.logout()) && localStorage.getItem("nexora_token")) return;
     set({ isAuthenticated: false, user: null, permissions: [], mustChangePassword: false, loading: false });
   },
 }));
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('auth:unauthorized', () => {
+    if (!localStorage.getItem('nexora_token')) {
+      useAuthStore.setState({ isAuthenticated: false, user: null, permissions: [], mustChangePassword: false, loading: false });
+    }
+  });
+}

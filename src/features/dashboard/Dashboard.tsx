@@ -57,7 +57,13 @@ export const Dashboard = () => {
         <Card className="nx-stat-card">
           <div className="nx-stat-info">
             <p className="nx-stat-label">Active Projects</p>
-            {isLoading ? <div className="nx-skeleton nx-mt-1" style={{ width: '40px', height: '24px' }} /> : <h3 className="nx-stat-value">{stats?.activeProjects ?? 0}</h3>}
+            {isLoading ? (
+              <div className="nx-skeleton nx-mt-1" style={{ width: '40px', height: '24px' }} />
+            ) : (
+              <h3 className="nx-stat-value">
+                {stats?.activeProjects !== null && stats?.activeProjects !== undefined ? stats.activeProjects : '--'}
+              </h3>
+            )}
           </div>
           <div className="nx-stat-icon nx-stat-icon--blue">
             <Briefcase size={20} />
@@ -67,7 +73,15 @@ export const Dashboard = () => {
         <Card className="nx-stat-card">
           <div className="nx-stat-info">
             <p className="nx-stat-label">Active Sessions</p>
-            {isLoading ? <div className="nx-skeleton nx-mt-1" style={{ width: '40px', height: '24px' }} /> : <h3 className="nx-stat-value">{stats?.activeSessions ?? systemHealth?.runningJobs ?? 0}</h3>}
+            {isLoading ? (
+              <div className="nx-skeleton nx-mt-1" style={{ width: '40px', height: '24px' }} />
+            ) : (
+              <h3 className="nx-stat-value">
+                {stats?.activeSessions !== null && stats?.activeSessions !== undefined
+                  ? stats.activeSessions
+                  : (systemHealth?.runningJobs !== undefined ? systemHealth.runningJobs : '--')}
+              </h3>
+            )}
           </div>
           <div className="nx-stat-icon nx-stat-icon--yellow">
             <Activity size={20} />
@@ -77,7 +91,13 @@ export const Dashboard = () => {
         <Card className="nx-stat-card">
           <div className="nx-stat-info">
             <p className="nx-stat-label">Templates</p>
-            {isLoading ? <div className="nx-skeleton nx-mt-1" style={{ width: '40px', height: '24px' }} /> : <h3 className="nx-stat-value">{stats?.totalTemplates ?? 0}</h3>}
+            {isLoading ? (
+              <div className="nx-skeleton nx-mt-1" style={{ width: '40px', height: '24px' }} />
+            ) : (
+              <h3 className="nx-stat-value">
+                {stats?.totalTemplates !== null && stats?.totalTemplates !== undefined ? stats.totalTemplates : '--'}
+              </h3>
+            )}
           </div>
           <div className="nx-stat-icon nx-stat-icon--purple">
             <CheckCircle size={20} />
@@ -86,10 +106,12 @@ export const Dashboard = () => {
 
         <Card className="nx-stat-card">
           <div className="nx-stat-info">
-            <p className="nx-stat-label">System Health</p>
-            {isLoading ? <div className="nx-skeleton nx-mt-1" style={{ width: '60px', height: '24px' }} /> : (
-              <h3 className="nx-stat-value nx-text-success">
-                {stats?.odooConnected !== false ? '100%' : 'Degraded'}
+            <p className="nx-stat-label">Odoo Service Status</p>
+            {isLoading ? (
+              <div className="nx-skeleton nx-mt-1" style={{ width: '60px', height: '24px' }} />
+            ) : (
+              <h3 className={`nx-stat-value ${(stats?.odooConnected ?? systemHealth?.odooConnected) ? 'nx-text-success' : 'nx-text-danger'}`}>
+                {(stats?.odooConnected ?? systemHealth?.odooConnected) ? 'Connected' : 'Disconnected'}
               </h3>
             )}
           </div>

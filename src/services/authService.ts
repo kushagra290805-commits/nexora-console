@@ -23,6 +23,11 @@ export const authService = {
    * Logout — clear local token (no server-side session in JWT model).
    */
   logout: async () => {
+    const token = localStorage.getItem('nexora_token');
+    if (!token) return false;
+    await apiClient.post('/auth/logout', {}, { headers: { Authorization: 'Bearer '+token } });
+    if (localStorage.getItem('nexora_token') !== token) return false;
     localStorage.removeItem('nexora_token');
+    return true;
   },
 };

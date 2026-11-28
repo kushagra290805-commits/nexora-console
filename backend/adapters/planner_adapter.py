@@ -10,7 +10,7 @@ class PlannerAdapter:
             return {"status": "error", "error": "Not connected to backend"}
 
         try:
-            result = client.call('nexora.project_planner_service', 'start_planning', [session_id, requirements])
+            result = client.call('nexora.project_planner_service', 'start_planning', [session_id, requirements], timeout=300.0)
             return result
         except Exception as e:
             return {"status": "error", "error": str(e)}
@@ -22,6 +22,8 @@ class PlannerAdapter:
 
         try:
             result = client.call('nexora.project_planner_service', 'get_plan_status', [session_id])
+            from utils.runtime_events import session_review_projection
+            result.update(session_review_projection(client, session_id))
             return result
         except Exception as e:
             return {"status": "error", "error": str(e)}

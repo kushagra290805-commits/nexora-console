@@ -25,6 +25,9 @@ class TTLCache:
             'time': time.time()
         }
 
+    def clear(self) -> None:
+        self.cache.clear()
+
     def get_stats(self) -> dict:
         return {
             'hits': self.hits,

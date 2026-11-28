@@ -8,11 +8,11 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className = '', label, ...props }, ref) => {
     return (
-      <div >
-        {label && <label >{label}</label>}
+      <div className="nx-input-field" style={{ width: '100%' }}>
+        {label && <label className="nx-form-label">{label}</label>}
         <input
           ref={ref}
-          className={"input " + className}
+          className={`input ${className}`.trim()}
           {...props}
         />
       </div>
@@ -20,3 +20,4 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   }
 );
 Input.displayName = 'Input';
+

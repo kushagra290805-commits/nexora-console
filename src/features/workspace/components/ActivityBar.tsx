@@ -1,7 +1,7 @@
 import React from 'react';
-import { Files, GitBranch, Search, Blocks } from 'lucide-react';
+import { Files, GitBranch, SlidersHorizontal, Search, Blocks } from 'lucide-react';
 
-export type SidebarView = 'explorer' | 'source-control' | 'search' | 'extensions';
+export type SidebarView = 'explorer' | 'source-control' | 'inspector' | 'search' | 'extensions';
 
 interface ActivityBarProps {
   activeView: SidebarView;
@@ -10,45 +10,56 @@ interface ActivityBarProps {
 
 export const ActivityBar: React.FC<ActivityBarProps> = ({ activeView, onViewChange }) => {
   return (
-    <div style={{ 
-      width: '48px', 
-      height: '100%', 
-      backgroundColor: 'var(--bg-secondary)', 
-      borderRight: '1px solid var(--border-color)',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      paddingTop: '8px',
-      gap: '12px'
-    }}>
-      <div 
+    <div className="nx-ide-activitybar" role="toolbar" aria-label="Workspace panels">
+      <button
+        type="button"
+        className={`nx-ide-activity-item ${activeView === 'inspector' ? 'active' : ''}`}
+        onClick={() => onViewChange('inspector')}
+        title="Inspector & Design Tokens"
+        aria-label="Inspector"
+        aria-pressed={activeView === 'inspector'}
+      >
+        <SlidersHorizontal size={18} />
+      </button>
+      <button
+        type="button"
         className={`nx-ide-activity-item ${activeView === 'explorer' ? 'active' : ''}`}
         onClick={() => onViewChange('explorer')}
-        title="Explorer"
+        title="File Explorer"
+        aria-label="Explorer"
+        aria-pressed={activeView === 'explorer'}
       >
-        <Files size={24} className={activeView === 'explorer' ? 'nx-text-primary' : 'nx-text-secondary'} />
-      </div>
-      <div 
+        <Files size={18} />
+      </button>
+      <button
+        type="button"
         className={`nx-ide-activity-item ${activeView === 'source-control' ? 'active' : ''}`}
         onClick={() => onViewChange('source-control')}
         title="Source Control"
+        aria-label="Source Control"
+        aria-pressed={activeView === 'source-control'}
       >
-        <GitBranch size={24} className={activeView === 'source-control' ? 'nx-text-primary' : 'nx-text-secondary'} />
-      </div>
-      <div 
-        className={`nx-ide-activity-item ${activeView === 'search' ? 'active' : ''}`}
-        style={{ opacity: 0.3, cursor: 'not-allowed' }}
-        title="Search (Coming soon)"
+        <GitBranch size={18} />
+      </button>
+      <button
+        type="button"
+        className="nx-ide-activity-item"
+        disabled
+        title="Search (Planned)"
+        aria-label="Search (Planned)"
       >
-        <Search size={24} className="nx-text-secondary" />
-      </div>
-      <div 
-        className={`nx-ide-activity-item ${activeView === 'extensions' ? 'active' : ''}`}
-        style={{ opacity: 0.3, cursor: 'not-allowed' }}
-        title="Extensions (Coming soon)"
+        <Search size={18} />
+      </button>
+      <button
+        type="button"
+        className="nx-ide-activity-item"
+        disabled
+        title="Extensions (Planned)"
+        aria-label="Extensions (Planned)"
       >
-        <Blocks size={24} className="nx-text-secondary" />
-      </div>
+        <Blocks size={18} />
+      </button>
     </div>
   );
 };
+

@@ -8,7 +8,7 @@ import { ThemeProvider } from './providers/ThemeProvider'
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
-      <ThemeProvider defaultTheme="system" storageKey="nexora-theme">
+      <ThemeProvider defaultTheme="dark" storageKey="nexora-theme">
         <App />
       </ThemeProvider>
     </ErrorBoundary>

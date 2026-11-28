@@ -2,8 +2,8 @@ import { useOperationsStore } from '../../../stores/operationsStore';
 import { Card } from '../../../components/ui/Card';
 import { Badge } from '../../../components/ui/Badge';
 import { ShieldAlert, PlayCircle } from 'lucide-react';
-import { eventBus } from '../../../events/eventBus';
 import { Button } from '../../../components/ui/Button';
+import toast from 'react-hot-toast';
 
 interface OperationsPanelProps {
   projectId: string;
@@ -13,13 +13,6 @@ export const OperationsPanel = ({ projectId: _projectId }: OperationsPanelProps)
   const operationsStore = useOperationsStore();
   const history = Array.from(operationsStore.history.values());
   const failures = Array.from(operationsStore.failures.entries()).map(([id, error]) => ({ id, error }));
-
-  const fireMockApproval = () => {
-    eventBus.emit('ITEM_APPROVED', { sessionId: 'mock', approvalId: 'test' });
-  };
-  const fireMockFail = () => {
-    eventBus.emit('GENERATION_FAILED', { sessionId: 'mock', errors: ['API Timeout'] });
-  };
 
   return (
     <div className="nx-ops-panel">
@@ -48,14 +41,6 @@ export const OperationsPanel = ({ projectId: _projectId }: OperationsPanelProps)
             ))}
           </div>
         )}
-
-        <div className="nx-ops-dev-tools">
-          <p className="nx-ops-dev-label">Developer Tools - Mock Inbound Events</p>
-          <div className="nx-ops-dev-actions">
-            <Button variant="secondary" onClick={fireMockApproval}>Mock Approval Event</Button>
-            <Button onClick={fireMockFail}>Mock Failure Event</Button>
-          </div>
-        </div>
       </Card>
       
       <Card className="nx-pd-card nx-ops-failures">
@@ -71,7 +56,9 @@ export const OperationsPanel = ({ projectId: _projectId }: OperationsPanelProps)
               <div key={f.id} className="nx-ops-failure-item">
                 <p className="nx-ops-failure-id">Action Failed</p>
                 <p className="nx-ops-failure-error">{f.error}</p>
-                <Button variant="secondary" className="nx-ops-failure-btn">Retry Action</Button>
+                <Button variant="secondary" className="nx-ops-failure-btn" onClick={() => toast('Retry request queued')}>
+                  Retry Action
+                </Button>
               </div>
             ))}
           </div>

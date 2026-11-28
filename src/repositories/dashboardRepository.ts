@@ -11,6 +11,7 @@ export const dashboardRepository = {
         totalTemplates: stats.totalTemplates,
         activeSessions: stats.activeSessions,
         cpuUsage: stats.cpuUsage || 0,
+        odooConnected: stats.odooConnected,
       },
       recentProjects: [],
       recentSessions: [],
