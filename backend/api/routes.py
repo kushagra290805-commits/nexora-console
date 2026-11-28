@@ -17,7 +17,7 @@ from adapters.planner_adapter import PlannerAdapter
 from adapters.execution_adapter import ExecutionAdapter
 from adapters.client_environment_adapter import ClientEnvironmentAdapter
 from adapters.odoo_client import get_odoo_client
-from security import human_save_session
+from security import human_save_session, console_review_fixture
 from security.auth import (
     get_current_user,
     create_access_token,
@@ -447,6 +447,24 @@ def update_session_file_content(session_id: int, data: dict = Body(...), current
         from config.settings import settings
         return human_save_session.save(settings.ODOO_URL, current_user, session_id, path, content)
     return workspace_file_adapter.save_file(session_id, path, content)
+
+
+@router.get("/sessions/{session_id}/review-fixture")
+def get_console_review_fixture(session_id: int, current_user: dict = Depends(require_console_staff)):
+    if not console_review_fixture.enabled(current_user.get('uid'),session_id):
+        raise HTTPException(404,'Review fixture not enabled')
+    _require_session_access(session_id,current_user)
+    from config.settings import settings
+    return console_review_fixture.status(settings.ODOO_URL,current_user,session_id)
+
+@router.post("/sessions/{session_id}/review-fixture")
+def save_console_review_fixture(session_id: int, data: dict = Body(...), current_user: dict = Depends(require_console_staff)):
+    if not console_review_fixture.enabled(current_user.get('uid'),session_id):
+        raise HTTPException(404,'Review fixture not enabled')
+    _require_session_access(session_id,current_user)
+    from config.settings import settings
+    return console_review_fixture.save(settings.ODOO_URL,current_user,session_id,data.get('copy'),data.get('expected_head'))
+
 
 @router.post("/sessions/{session_id}/files")
 def create_session_node(session_id: int, data: dict = Body(...), current_user: dict = Depends(require_console_staff)):

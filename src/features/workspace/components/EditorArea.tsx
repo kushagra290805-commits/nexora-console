@@ -6,6 +6,7 @@ import { LoadingSpinner } from '../../../components/feedback/Loading';
 import toast from 'react-hot-toast';
 import { authService } from '../../../services/authService';
 import { useAuthStore } from '../../../stores/authStore';
+import { ReviewFixtureControl } from './ReviewFixtureControl';
 
 interface EditorAreaProps {
   sessionId: string;
@@ -338,6 +339,7 @@ export const EditorArea: React.FC<EditorAreaProps> = ({ sessionId, activeFile, o
         )}
       </div>
       
+      <ReviewFixtureControl key={sessionId} sessionId={sessionId} />
       {reauth && reauth.epoch === epoch && (
         <form onSubmit={handleReauth} aria-label="Sign in again to save">
           <p>{'Sign in again as ' + reauth.username + '. Your unsaved edits will stay here.'}</p>
